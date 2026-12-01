@@ -12,7 +12,7 @@ General frontend template. Asgard——kingdom of gods.
 
 ## 📋 环境要求
 
-- **Node.js**: 22.22.2+（推荐 Node 22；其他支持范围见 package.json）
+- **Node.js**: 推荐 Node 22（至少 22.22.2）；完整支持范围以 `package.json` 的 `engines.node` 为准
 - **pnpm**: 10.34.7（以 `package.json` 中 `packageManager` 为准）
 - **操作系统**: Windows、macOS、Linux
 
@@ -22,7 +22,7 @@ General frontend template. Asgard——kingdom of gods.
 asgard-frontend-template
 ├── .github/            # GitHub 配置
 │   ├── workflows/      # CI/CD 工作流
-│   │   ├── ci.yml                  # 代码检查与类型检查
+│   │   ├── ci.yml                  # 完整质检、构建与高危审计
 │   │   ├── release-please.yml      # 自动化发布流程
 │   │   ├── create-tag.yml          # 创建 Git Tag
 │   │   └── release.yml             # 发布构建
@@ -33,6 +33,7 @@ asgard-frontend-template
 ├── src/
 │   ├── assets/         # 静态资源
 │   │   └── scss/       # 样式文件
+│   ├── api/            # Customer 等页面的 API 消费入口
 │   ├── app/            # 应用级 shell 与页面承载
 │   ├── components/     # 通用组件
 │   ├── composables/    # 组合式函数
@@ -64,8 +65,8 @@ asgard-frontend-template
 
 ### 核心技术
 
-- ⚡ **现代化技术栈**: Vue 3.5 + TypeScript 6 + Vite 7
-- 🔧 **开箱即用**: 预配置 ESLint、Prettier、Husky、Commitlint
+- ⚡ **现代化技术栈**: Vue 3.5 + TypeScript 6 + Vite 8
+- 🔧 **开箱即用**: 预配置 ESLint（含格式化规则）、Stylelint、Husky、Commitlint
 - 🧪 **单元测试**: Vitest 单元测试覆盖核心逻辑；E2E 测试在独立仓库 bifrost-e2e
 - 🌍 **国际化支持**: Vue I18n 多语言支持，内置中英文切换
 - 📦 **自动导入**: 组件和 API 自动导入，无需手动 import
@@ -85,7 +86,7 @@ asgard-frontend-template
 
 ### 工程化
 
-- 🔄 **CI/CD**: GitHub Actions 执行 Lint、类型检查（构建可后续纳入）；E2E 在本地或发布前运行，可选纳入 CI
+- 🔄 **CI/CD**: GitHub Actions 执行完整质量门禁、生产构建和 high/critical 依赖审计；E2E 在独立仓库维护
 - 📦 **依赖管理**: 使用 pnpm，支持依赖检查和更新
 - 🏷️ **版本管理**: Release Please 自动化版本管理和变更日志
 - 🧹 **代码质量**: Pre-commit hooks 确保代码质量
@@ -203,7 +204,7 @@ E2E 测试已迁移至独立仓库 [bifrost-e2e](../bifrost-e2e)。
 # 检查依赖更新
 pnpm dep:check
 
-# 更新依赖（交互式）
+# 将依赖范围更新到候选版本并安装（会改 package.json 和锁文件，先评估兼容性）
 pnpm dep:update
 ```
 
@@ -316,7 +317,7 @@ export default defineConfig({
 - **Vue Router**: `useRouter`, `useRoute` 等
 - **Pinia**: `defineStore`, `storeToRefs` 等
 - **VueUse**: `useLocalStorage`, `useDark` 等
-- **组件**: `src/components/` 下的所有组件
+- **组件**: Vue 模板中按需解析 `src/components/` 下的组件和 Element Plus 组件；schema 的字符串组件名仍需按组件文档注册
 
 ### 环境变量
 
@@ -337,13 +338,15 @@ VITE_API_BASE_URL=https://api.example.com
 - 只有以 `VITE_` 开头的变量才能在客户端使用。
 - **生产构建必须显式设置 `VITE_API_BASE_URL`**：缺失时构建产物会在加载期抛错（fail-closed），`pnpm preview` 会看到空白页；开发/测试模式有 localhost 默认值，可省略。
 
+本地对接默认端口为 8081 的 Midgard 时，在 `.env.local` 设置 `VITE_API_BASE_URL=http://localhost:8081`，重启 Vite 后从 `http://localhost:5173` 打开页面。
+
 ### HTTP 响应与 Customer 消费
 
 常规 JSON 请求返回完整的 `AxiosResponse<R<T>>`，只有 HTTP 2xx 且 `code === '00000'` 才成功；业务错误可能仍为 HTTP 200。`success` 不作为判定依据，不兼容旧 COLA 信封。线字段、错误码、分页和版本范围见[后端统一契约](../midgard-backend-template/docs/design-docs/arch-api-contract.md)。
 
 `ApiError` 保留 `code`、`httpStatus`、`traceId`、`details`、原响应及原因；旧 `status` 为只读兼容别名。取消原样透传，超时与断网区分；拦截器不弹全局消息，页面消费并显示安全消息。缺少合法信封的 JSON 2xx 是协议错误；显式 blob/arraybuffer、HEAD/OPTIONS 使用原始响应语义，不强制套信封。
 
-Customer 列表发送 `pageIndex/pageSize`，从 `response.data.data` 获取分页对象，回填后端纠正值；编辑保存列表读取时的 version，缺失不默认成 0。`21001` 定位邮箱，`00004` 映射可见字段并汇总对象/未知/截断错误，`21002` 保留输入且禁止旧版本重提。选择“刷新并重新编辑”并确认放弃输入后，成功读到新详情才替换表单；失败或取消保留输入。处理中的字段/保存/刷新按钮禁用，关闭会使旧会话响应失效。
+Customer 列表发送 `pageIndex/pageSize`，从 `response.data.data` 获取分页对象，回填后端纠正值；ProTable 的本地分页状态仍为 `page/pageSize/total`，由页面转换。编辑保存读取时的 version，缺失不默认成 0。`21001` 定位邮箱，`00004` 映射可见字段并汇总对象/未知/截断错误，`21002` 保留输入且禁止旧版本重提。选择“刷新并重新编辑”并确认放弃输入后，成功读到新详情才替换表单；失败或取消保留输入。处理中的字段/保存/刷新按钮禁用，关闭会使旧会话响应失效。
 
 ProForm 的通用 `setFieldErrors` / `clearFieldErrors` 及清理规则见[组件契约](docs/components/pro-form.md)，组件本身不识别业务码。后端生成样例和复现命令见[契约 fixtures](tests/fixtures/api-contract-r/README.md)；standalone 响应消费测试不等同运行中服务、数据库并发或浏览器验证。
 
@@ -351,7 +354,9 @@ ProForm 的通用 `setFieldErrors` / `clearFieldErrors` 及清理规则见[组�
 
 - 架构与分层约束：[`ARCHITECTURE.md`](./ARCHITECTURE.md)
 - AI Agent 导航：[`AGENTS.md`](./AGENTS.md)
-- 公共组件契约：`docs/components/`
+- 活跃版本与验收状态：[版本索引](docs/active/index.md)
+- 公共组件契约：[ProForm](docs/components/pro-form.md)、[ProTable](docs/components/pro-table.md)、[ProDialog](docs/components/pro-dialog.md)、[ProDetail](docs/components/pro-detail.md)、[SearchBar](docs/components/search-bar.md)
+- 共享组件规范：[字段协议](docs/components/shared-field-protocol.md) · [API 约定](docs/components/component-api-conventions.md)
 - [Vue 3 文档](https://cn.vuejs.org/)
 - [Vite 文档](https://cn.vitejs.dev/)
 - [TypeScript 文档](https://www.typescriptlang.org/zh/)
@@ -361,4 +366,4 @@ ProForm 的通用 `setFieldErrors` / `clearFieldErrors` 及清理规则见[组�
 
 ## 📄 开源协议
 
-[MIT License](LICENSE)
+MIT License
