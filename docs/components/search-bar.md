@@ -38,14 +38,15 @@ slot / 事件 / expose 命名规范见 [组件 API 约定](./component-api-conve
 
 ```vue
 <script setup lang="ts">
+import type { SearchBarSearchPayload, SearchFieldSchema } from '@/types/search-bar'
 import { ref } from 'vue'
 import { SearchBar, registerDefaultSearchFieldComponents } from '@/components/search-bar'
 
 registerDefaultSearchFieldComponents()
 
-const values = ref({})
+const values = ref<Record<string, unknown>>({})
 
-const schema = [
+const schema: SearchFieldSchema[] = [
   {
     meta: { field: 'keyword', label: '关键词', valueType: 'string', defaultValue: '' },
     ui: {
@@ -55,10 +56,17 @@ const schema = [
     },
   },
 ]
+
+const lastSearch = ref<SearchBarSearchPayload>()
+
+function handleSearch(payload: SearchBarSearchPayload) {
+  lastSearch.value = payload
+}
 </script>
 
 <template>
-  <SearchBar v-model="values" :schema="schema" @search="console.log" />
+  <SearchBar v-model="values" :schema="schema" @search="handleSearch" />
+  <pre v-if="lastSearch">{{ lastSearch.serializedValues }}</pre>
 </template>
 ```
 
@@ -147,7 +155,7 @@ const schema = [
 
 ## 路由同步约定
 
-推荐开启 `routeKey`，例如：
+SearchBar 需要在已安装 Vue Router 的应用中使用，即使 `syncRoute` 为 false 也会读取路由上下文。启用同步时推荐设置 `routeKey`，例如：
 
 ```vue
 <SearchBar
@@ -168,6 +176,19 @@ const schema = [
 ```
 
 好处是不会和页面里的其他 query 参数冲突，也更容易清理。
+
+初始化顺序为 schema 默认值 → 外部 `modelValue` → 路由 query；查询/重置通过 `router.replace` 同步，保留其他 query。外部导航改变 query 会回填表单，但不会自动触发 `search`；页面按需要加载数据。`search`/`reset` 的 `serializedValues` 不带 `routeKey` 前缀，前缀只用于路由同步。
+
+## 插槽
+
+| 插槽 | 作用域 | 说明 |
+|------|--------|------|
+| `searchbar-prefix` | — | 整体顶部追加内容 |
+| `searchbar-actions-extra` | — | 默认查询、重置、展开按钮后追加内容 |
+| `field-suffix` | `{ field, schema, value, disabled }` | 字段内容后追加；提供 `custom-render` 后不再渲染 |
+| `custom-render` | `{ field, schema, value, disabled, on-update }` | 提供后接管每个字段的控件区域，须自行按 field 分支；未提供时使用注册表 |
+
+完整示例见 `src/pages/search-bar-demo.vue`，访问 `/search-bar-demo`；路由声明位于 `src/router/app-route-schema.ts`。
 
 ---
 

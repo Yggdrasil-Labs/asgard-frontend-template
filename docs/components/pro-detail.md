@@ -32,7 +32,7 @@
 
 ```vue
 <script setup lang="ts">
-import type { FormFieldSchema } from '@/types/pro-form'
+import type { DetailFieldSchema } from '@/components/pro-detail'
 import { ProDetail } from '@/components/pro-detail'
 
 const data: Record<string, unknown> = {
@@ -40,7 +40,7 @@ const data: Record<string, unknown> = {
   status: 'published',
 }
 
-const schema: FormFieldSchema[] = [
+const schema: DetailFieldSchema[] = [
   {
     meta: {
       field: 'name',
@@ -84,7 +84,7 @@ const schema: FormFieldSchema[] = [
 </template>
 ```
 
-- `data` 为展示数据源，键与 `meta.field` 对应；缺键时按「空值」处理（见 [空值与展示](#空值与展示)）。
+- `data` 为展示数据源，键与 `meta.field` 对应；缺键时按「空值」处理（见 [空值与展示](#空值与展示)）。使用 `emptyText`、`copyable` 等详情扩展时，将 schema 声明为 `DetailFieldSchema[]`，仍可传给接受 `FormFieldSchema[]` 的 ProForm。
 
 ---
 
@@ -101,7 +101,7 @@ const schema: FormFieldSchema[] = [
 
 | 属性 | 类型 | 默认值 | 说明 |
 |------|------|--------|------|
-| `column` | `number` | `3` | `ElDescriptions` 列数 |
+| `column` | `number` | `3` | 桌面端 `ElDescriptions` 列数；移动端固定为 1 |
 | `size` | `'large' \| 'default' \| 'small'` | `'default'` | 描述列表尺寸 |
 | `border` | `boolean` | `true` | 是否带边框 |
 | `labelWidth` | `string \| number` | `120` | 标签宽度（传给 `ElDescriptions`） |
@@ -201,7 +201,7 @@ const schema: FormFieldSchema[] = [
 ## 示例页面
 
 - **页面**：`src/pages/pro-detail-demo.vue`
-- **路由**：`src/router/index.ts` 中一般为 `/pro-detail-demo`（以仓库内配置为准）
+- **路由**：`/pro-detail-demo`，声明位于 `src/router/app-route-schema.ts`
 
 ---
 
@@ -214,5 +214,3 @@ const schema: FormFieldSchema[] = [
 | `src/components/pro-detail/ProDetailField.vue` | 单字段展示、复制、`custom-render` |
 | `src/components/pro-detail/index.ts` | 导出 |
 | `src/types/pro-form.ts` | 基础 `FormFieldSchema` 类型 |
-
-展示 renderer 的后续收敛预研见 [Renderer Layer Spike](../plans/2026-03-28-renderer-layer-spike.md)。
