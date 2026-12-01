@@ -3,7 +3,7 @@
 ## 版本摘要
 
 - **版本**：1.3.0
-- **状态**：实施中（governance-alignment、local-quality-system 与 api-contract-r 已本地实现；真实 HTTP 与远端 CI 待验证，release-hardening 未开始）
+- **状态**：实施中（治理、质检、契约及精简发布加固已本地实现；真实 HTTP 与发布演练待验证，安全审计阻断发布）
 - **目标**：围绕消除技术债提升项目质量：文档治理与后端对齐、建立参考 Mimir 分层设计的本地质检体系、对接后端统一的 `R` 响应契约、核查发布链路。
 - **跨项目协同**：`api-contract-r` 依赖 Midgard 1.3.0 的 `error-contract-r` 与 `data-consistency`。契约规则以后端 [HTTP API 响应与错误契约](../../../../midgard-backend-template/docs/design-docs/arch-api-contract.md) 为唯一来源，本仓库不复制。
 
@@ -14,9 +14,9 @@
 | 需求 | 路径 | 简述 | 依赖 | 状态 |
 |------|------|------|------|------|
 | governance-alignment | [实施计划](governance-alignment/plan.md) | 核验并归档 3 项无版本需求；文档改为版本化结构；修正技术债清单与后端交叉引用 | 无 | 已完成（文档范围；历史运行验收边界见下文） |
-| local-quality-system | [实施计划](local-quality-system/plan.md) | 引入 sonarjs、jscpd、dependency-cruiser、stylelint、knip；`check`/`check:full` 两级入口；覆盖率阈值生效；恢复 husky；`type-check` 与 build 解耦；复核 `pnpm.overrides` | 无 | 已实现，本地全量门禁通过；远端 CI 待验证 |
+| local-quality-system | [实施计划](local-quality-system/plan.md) | 引入 sonarjs、jscpd、dependency-cruiser、stylelint、knip；`check`/`check:full` 两级入口；覆盖率阈值生效；恢复 husky；`type-check` 与 build 解耦；复核 `pnpm.overrides` | 无 | 已实现，本地全量门禁及 1e84fbf 的远端 CI 通过 |
 | api-contract-r | [需求](api-contract-r/spec.md) · [设计](api-contract-r/design.md) · [计划](api-contract-r/plan.md) | 拦截器按 `R` 判定；类型重写；分页与字段级校验错误；编辑回传 `version`；领域错误码交互；后端来源明确的契约样例驱动测试 | Midgard error-contract-r、data-consistency（本地已实现） | 已实现，本地全量门禁通过；真实 HTTP 待验收 |
-| release-hardening | `1.3.0/release-hardening/` | 按后端同等标准核查发布流程的凭据、版本单调与并发 | 无 | 未开始 |
+| release-hardening | [实施计划](release-hardening/plan.md) | 精简发布来源校验、固定候选门禁、单 ZIP 发布及 Docker 公开配置 | 无 | 本地门禁、构建及复审通过；审计阻断，Docker/远端演练待验证 |
 
 推荐顺序：governance-alignment 与 local-quality-system 先行（与后端并行），使 api-contract-r 的新代码从一开始即受门禁约束；release-hardening 可随时插入。
 
@@ -56,14 +56,15 @@
 
 **release-hardening**
 
-- 核查 `.github/workflows/release.yml`、`create-tag.yml` 与 Dockerfile 的凭据处理、版本单调性与并发协调。
-- 发现问题时按后端 release-hardening 方式修复并在 fork 演练；无问题时记录核查结论并关闭。
+- 按[实施计划](release-hardening/plan.md)保留 Release Please → Create Tag → Release；开发经 PR 合入 main，版本 PR 手动合并。
+- 仅一个 `scripts/release-checks.mjs` 校验模块；Node 22 主版本；候选 SHA 完整质检、构建和 high 级审计；单 ZIP 附件，异常发布状态交人工核查。
+- Docker 使用 `node:22-alpine`，通过公开 `VITE_API_BASE_URL` 配置生产 origin；Actions、Docker 引擎和发布后消费者仍需各自证据。
 
 ## 独立交付
 
 | 交付 | 范围 | 状态 |
 |------|------|------|
-| dependency-refresh | [七批依赖升级计划](dependency-refresh/plan.md)：21 个直接依赖定点升级；适配 antfu 换行规则与 Vite 源映射配置 | 本地门禁、构建、冻结安装及模拟接口浏览器冒烟通过；远端 CI 待验证 |
+| dependency-refresh | [七批依赖升级计划](dependency-refresh/plan.md)：21 个直接依赖定点升级；适配 antfu 换行规则与 Vite 源映射配置 | 本地门禁、构建、冻结安装及模拟接口浏览器冒烟通过；1e84fbf 的远端 CI 通过 |
 
 ## 最终验证摘要
 
@@ -131,6 +132,15 @@
 - 第七批首次与浏览器冷构建并行时，路由壳层测试触及原 5000ms 超时；单独执行该测试通过，定向 coverage 命令因只覆盖单文件、不满足全局覆盖率阈值退出 1。随后停止并行浏览器构建、串行重跑全量门禁与构建均退出 0，未提高超时或降低覆盖率阈值；资源争用是推断，未将首次失败记录为通过。
 - 使用已有 Playwright/Chromium 串行执行本地开发服务冒烟：首页/桌面壳层、ProForm 示例、Customer 表格与编辑弹窗/真实表单、带 version=3 的保存、中英文语言菜单、移动端菜单均通过，pageerror 为 0。接口使用 mock R；初轮脚本因重复“编辑”按钮定位歧义失败，限定 tbody 后通过，未为定位问题修改产品代码。未运行 Bifrost 完整套件或连接真实后端。
 - 各批有效审计报告均为 **1 moderate、0 high/critical**，剩余 minimatch 风险仍由[依赖技术债](../tech-debt-tracker.md#dependency-overrides)追踪；未限制等级的 `pnpm audit` 退出 1，不能写作零漏洞。验收仅覆盖本地；未推送、发布或验证远端 CI。原始版本元数据、各批备份与日志分别位于 `/tmp/asgard-dependency-candidates`、`/tmp/asgard-deps-upgrade`，不入库。
+
+### release-hardening 精简实施验证（2026-12-01）
+
+- 按[精简计划](release-hardening/plan.md)保留一个原生 Node 校验模块，复用 Actions GitHub 客户端，覆盖发布 PR 来源、三方版本、稳定版顺序、main 祖先及远端 Tag 剥离比较；Tag push 首次解析还核对事件 SHA。完整质检/构建/高危审计后沿用现有 Action 发布单 ZIP；同提交 Tag/完整正式发布跳过，冲突或遗留草稿阻断后人工核查，不自动清理或覆盖历史产物。
+- 已移除 `.node-version`、九模块发布工具、确定性归档/三附件与定制草稿恢复；Vite 和声明生成脚本恢复至 HEAD，mise、package.json、锁文件和业务 API 未改。CI/发布用 Node 22 主版本，Docker 仅对齐主版本、项目 pnpm、公开 origin 参数及递归敏感文件排除。
+- `pnpm check:full` 退出 0，**217 项应用单测、28 项工程测试通过**（历史记录；随后按用户要求移除其中 10 项发布校验工程测试）；公开示例 origin 的生产构建退出 0。四份工作流 YAML 解析/权限/Action SHA/artifact ID/门禁接线、实际 Tag shell 的临时 bare remote 创建与冲突/缺凭据/临时文件清理、Docker/Release 的公开配置边界验证通过。独立复审原始五维均 4/5，无剩余发现；本地证据位于 `/tmp/asgard-release-simple`，不入库。
+- Docker 引擎仍不可用，未验证容器构建、运行或镜像层；真实 Actions 调度、PAT 权限及 fork 发布演练未执行，不将本地夹具当作真实发布成功。本轮未提交或推送。
+- 已补充[发布失败恢复说明](../../../README.md#发布失败后恢复)，涵盖版本提案、补 Tag、失败 job 重试及现有 Release 缺少 ZIP 的人工补传。可选 PR 标签失败只记警告。
+- 独立安全审计发现：未修改锁文件的 eslint → cross-spawn@7.0.6 命中 [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)，报告包含 1 critical。此事实仍有效，但依赖/锁文件不属于本轮修改范围；发布审计未通过，不宣称可发布。
 
 ## 风险与遗留债务
 

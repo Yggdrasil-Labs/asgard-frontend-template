@@ -67,7 +67,8 @@ updated: 2026-11-27
 
 - 2026-11-27 质检实施已逐项尝试移除 9 条覆盖。defu、form-data、happy-dom、immutable、lodash、nanoid、picomatch 共 7 条已移除；新锁文件的合并审计仍无 high/critical。
 - 保留 `micromark-extension-math@3.1.0>katex=0.18.2`：单项移除会新增 1 个 low；保留 `oxfmt@0.35.0>tinypool=2.1.2`：单项移除会引入 2 个 critical。两条仍需随上游修复复核，不强行跨主版本更新。
-- 当前尚有 1 个 moderate：minimatch（GHSA-g3hv-75wg-m249），来自 antfu→typescript-eslint 链；本批未以不兼容覆盖替换，保留待上游兼容更新。无 high/critical 不等于无漏洞。
+- 2026-11-27 审计尚有 1 个 moderate：minimatch（GHSA-g3hv-75wg-m249），来自 antfu→typescript-eslint 链；当时未以不兼容覆盖替换，保留待上游兼容更新。无 high/critical 不等于无漏洞。
+- 2026-12-01 发布加固复核同一未改锁文件，审计为 1 moderate、0 high、1 critical：`eslint → cross-spawn@7.0.6` 命中 [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)，修复版本为 7.1.0。公告涉及 Windows 批处理参数注入，不代表当前 WSL 已被利用；现有 high/critical 发布门禁仍明确阻断，不按运行平台豁免。该次只完成候选核实，未扩大到依赖升级或新增 override，修复后需重跑审计及相关门禁。
 - 历史修复见 [交付核验](../archive/legacy/security-deps-audit-fix/delivery.md)；本批验证与实际范围见 [1.3.0 版本记录](1.3.0/release.md#local-quality-system)。
 
 目标状态：

@@ -1,39 +1,21 @@
-# 多阶段构建 Dockerfile
-# 阶段 1: 构建阶段
-FROM node:26-alpine AS builder
-
-# 设置工作目录
+FROM node:22-alpine AS builder
 WORKDIR /app
-
-# 安装 pnpm（使用 npm 直接安装，更可靠）
-RUN npm install -g pnpm@10.28.0
-
-# 构建参数（构建时传入）
-ARG MODE=production
-
-# 复制包管理文件
 COPY package.json pnpm-lock.yaml ./
 
-# 安装依赖（使用 pnpm 的冻结锁文件）
-RUN pnpm install --frozen-lockfile
-
-# 复制项目文件
+# 只安装 packageManager 声明的 pnpm，不额外锁定本机 Node 补丁。
+RUN package_manager="$(node -e 'const value = require("./package.json").packageManager; if (!/^pnpm@\d+\.\d+\.\d+$/.test(value)) process.exit(1); process.stdout.write(value)')" \
+    && npm install -g "$package_manager"
+RUN HUSKY=0 pnpm install --frozen-lockfile --config.engine-strict=true
 COPY . .
 
-# 构建项目
-RUN pnpm build -- --mode=${MODE}
+# 前端 API 地址是公开构建配置，不能用于传递密钥。
+ARG MODE=production
+ARG VITE_API_BASE_URL
+RUN case "$MODE" in production) VITE_API_BASE_URL="$VITE_API_BASE_URL" node -e 'try { const value = process.env.VITE_API_BASE_URL; const u = new URL(value); if (/^https?:[/][/][^/?#@\\\s\x00-\x1f\x7f]+[/]?$/i.test(value) && u.hostname) process.exit(0); } catch {} console.error("生产构建需要无凭据和路径的公开 API origin"); process.exit(1)' ;; test|development) ;; *) exit 1 ;; esac \
+    && VITE_API_BASE_URL="$VITE_API_BASE_URL" pnpm exec vite build --mode "$MODE"
 
-# 阶段 2: 运行阶段
 FROM nginx:alpine AS runner
-
-# 复制构建产物到 nginx 目录
 COPY --from=builder /app/dist /usr/share/nginx/html
-
-# 复制自定义 nginx 配置
 COPY nginx.conf /etc/nginx/conf.d/default.conf
-
-# 暴露端口
 EXPOSE 80
-
-# 启动 nginx
 CMD ["nginx", "-g", "daemon off;"]

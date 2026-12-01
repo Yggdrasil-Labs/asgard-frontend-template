@@ -22,7 +22,7 @@ playwright-report
 playwright/.cache
 
 # Git 相关
-.git
+**/.git
 .gitignore
 .gitattributes
 
@@ -32,14 +32,27 @@ docs
 !README.md
 
 # 环境变量文件
-# 排除本地和敏感文件，但允许环境特定的文件（.env.production, .env.test 等）
-.env
-.env.local
-.env.*.local
-# 允许环境特定的文件被复制（Vite 的 loadEnv 需要读取这些文件）
-!.env.production
-!.env.test
-!.env.development
+# 所有层级均排除；公开配置仅由显式构建参数传入
+**/.env*
+**/.npmrc
+
+# 私钥与常见凭据
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
+**/id_rsa*
+**/id_ed25519*
+**/.ssh
+**/.aws
+**/.azure
+**/.config/gcloud
+**/.netrc
+**/.git-credentials
+**/credentials*.json
+**/service-account*.json
 
 # 日志文件
 *.log

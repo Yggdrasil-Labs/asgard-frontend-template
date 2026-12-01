@@ -246,11 +246,49 @@ git commit -m "chore: 更新依赖"
 
 项目使用 [Release Please](https://github.com/googleapis/release-please) 自动化版本管理：
 
-1. **提交代码**: 使用规范的提交信息推送到 `main` 分支
+1. **开发与合入**: 在 `develop` 开发，检查通过后经 PR 合入 `main`
 2. **自动创建 Release PR**: Release Please 自动创建/更新 Release PR
 3. **预览变更**: 在 Release PR 中查看版本号和 CHANGELOG
 4. **合入发布**: 当准备好发布时，合入 Release PR
-5. **自动发布**: 自动创建 Git Tag 和 GitHub Release
+5. **自动发布**: 校验发布来源与版本后创建 Tag；固定候选提交执行完整质检、构建和高危审计，再通过现有 Action 发布一个 ZIP。
+
+发布 PR 由维护者手动合并。Node 使用主版本 22，pnpm 版本以 `package.json` 的 `packageManager` 为准；Docker 使用 `node:22-alpine` 并按 `packageManager` 安装 pnpm。发布校验由 `scripts/release-checks.mjs` 提供，使用 Node 内置能力及 Actions 的 GitHub 客户端，不引入 HTTP 框架。Create Tag 复核指定的已合并 `release_pr` 和合并 SHA；校验 manifest、package、changelog 三方版本、稳定版数字顺序、main 祖先关系，并剥离 annotation tag 后比较 SHA。同名 Tag 指向不同提交时拒绝。
+
+Tag 推送需要 `RELEASE_TOKEN`；缺失时失败，不降级使用 `GITHUB_TOKEN`。Token 不放入 URL。Create Tag 与 Release 共用不取消的并发组，Release Please 使用独立并发组。Release 手动恢复仍使用固定 Tag，候选 SHA 通过完整质检、构建和 high 级审计后才能上传。构建 job 只读；独立 publish job 使用写 Token，只下载本轮固定 artifact ID，不运行 pnpm。正式 Release 已有非空 ZIP 时直接跳过；正式 Release 缺 ZIP、不完整草稿或附件冲突均阻断并人工核查，不清理 starter、不覆盖或移动历史 Tag。
+
+#### 发布失败后恢复
+
+先打开 Actions 中失败的运行，查看失败 job、step 和工作流摘要。Release Please 的主要 job 成功但标签步骤失败时，版本 PR/manifest 更新仍是主结果；标签步骤会标为可忽略的警告。检查 main 上是否已有打开的 Release Please PR；有则按需在 PR 页面补上 `🚀 release` 标签，没有则重新运行 Release Please：
+
+```bash
+gh workflow run release-please.yml --ref main
+```
+
+Create Tag 因来源、候选版本文件、main 祖先关系或更高版本检查失败时，不要直接重复运行。打开失败运行摘要确认候选提交和错误，再检查对应 PR 是否已合并到本仓库 `main`、manifest/package/changelog 首个版本是否一致、候选是否仍为 main 祖先，以及是否已有更高稳定版本。修正源头后再按下面的入口恢复。
+
+从仓库 `main` 执行，替换实际版本 PR 编号或 Tag：
+
+```bash
+# 已合并版本 PR 尚未打 Tag
+gh workflow run create-tag.yml --ref main -f release_pr=81
+
+# Tag 已存在但发布失败，恢复同一 Tag
+gh workflow run release.yml --ref main -f tag=v1.3.0
+```
+
+Create Tag 摘要显示同名 Tag 已指向同一提交时，使用上面的 Release 命令恢复，不要再次创建或移动 Tag。若 Release 校验失败，查看 `verify` 的错误和摘要；确认 Tag 仍指向预期提交，且三方版本、main 祖先及候选发布 PR 检查通过后，再用同一命令重试。正式 Release 已有符合要求的非空 ZIP 时，流程会直接跳过上传。
+
+若发布 job 因临时故障失败，且本轮构建 ZIP 仍可下载，使用 `gh run rerun 123456789 --failed`（替换为实际运行 ID）复用原构建产物。若 artifact 已过期，或者修复的是工作流，将修复合入 main 后按原 Tag 发起新 Release。构建缺少 API origin 时修正仓库变量再重试；Tag 内源码或锁文件需要修改时，通过新版本 PR 发布修复。已有更高稳定版本时，原版本受顺序校验限制。
+
+草稿和附件异常需要按 Tag 核对 Release ID、候选 SHA、构建运行和 ZIP 名称。正式 Release 仅缺少 ZIP 时，从该版本已通过全部门禁的运行下载 `release-zip`，核对该运行记录的 artifact ID，解开外层 artifact 后，在现有 Release 上传缺少的版本 ZIP。完整草稿可在同样核对后手动发布；确认是本次失败遗留且放弃的草稿，可只清理该草稿再按原 Tag 补发。遇到同名损坏附件、来源不明或无法取得可信 ZIP 时，保留现场并人工核查；必要时用新版本发布修复。
+
+发布使用必填公开仓库变量 `VITE_API_BASE_URL`，只允许合法的 HTTP(S) origin；标准 inline 脚本校验，不新增运行依赖。Docker 接受 `production`、`test`、`development` 三种 MODE 和单一公开 `VITE_API_BASE_URL` 参数；`.dockerignore` 递归排除敏感文件。发布链路尚需远端 Actions、凭据和消费者验证，本地文档或静态检查不代表这些验证已通过。
+
+在仓库根目录构建本地镜像时，将示例地址替换为浏览器可访问的 API origin。
+
+```sh
+docker build --build-arg VITE_API_BASE_URL=https://api.example.com -t asgard-frontend:local .
+```
 
 ## 🔧 配置说明
 
