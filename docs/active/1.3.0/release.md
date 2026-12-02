@@ -143,6 +143,12 @@
 - 已补充[发布失败恢复说明](../../../README.md#发布失败后恢复)，涵盖版本提案、补 Tag、失败 job 重试及现有 Release 缺少 ZIP 的人工补传。可选 PR 标签失败只记警告。
 - 独立安全审计发现：未修改锁文件的 eslint → cross-spawn@7.0.6 命中 [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)，报告包含 1 critical。该次发布审计失败。
 
+### 发布流程审查整改（2026-12-02）
+
+- 手工及 Tag 发布均按候选 SHA 下载源码，候选安装、质检、打包和审计在独立 Node 22 容器内执行。构建后的只读校验和写权限发布仍分开。
+- 自动/手工入口、附注 Tag、候选漂移和附件恢复分支已做本地专项验证，本次按维护决定移除这 6 项仓内回归用例。架构地图和领域图的依赖方向见[架构 RFC](../../design-docs/route-and-shell-architecture.md#rfc-修订依赖方向)，待维护者审阅。
+- 本地完整门禁通过；实际容器构建与 GitHub CodeQL 结果待远端验证。
+
 ### cross-spawn 安全修复（2026-12-02）
 
 - 在 ESLint 10.16.0 的依赖范围内将锁文件中的 cross-spawn 从 7.0.6 更新为 7.1.0。冻结安装通过，ESLint 实际解析到 7.1.0。

@@ -50,38 +50,83 @@ jobs:
     if: needs.verify.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
     outputs:
       artifact_id: ${{ steps.upload.outputs.artifact-id }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.verify.outputs.commit }}
-          persist-credentials: false
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 22
-      - run: pnpm install --frozen-lockfile --config.engine-strict=true
-      - run: pnpm check:full
+      - name: Download fixed candidate source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ needs.verify.outputs.commit }}
+        run: |
+          set -euo pipefail
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/tarball/$COMMIT" > "$RUNNER_TEMP/candidate.tar.gz"
+      - name: Build and verify candidate in isolated container
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/candidate-out"
+          docker build -q -t asgard-release-builder - <<'DOCKERFILE'
+          FROM node:22-bookworm
+          RUN apt-get update && apt-get install -y --no-install-recommends zip && rm -rf /var/lib/apt/lists/*
+          DOCKERFILE
+          cat > "$RUNNER_TEMP/build-candidate.sh" <<'BUILD'
+          set -euo pipefail
+          mkdir /tmp/work /tmp/build-home
+          export HOME=/tmp/build-home HUSKY=0
+          export PATH="/tmp/pnpm/bin:$PATH"
+          cd /tmp/work
+          tar -xzf /source.tar.gz --strip-components=1
+          manager=$(node -e 'const p=require("./package.json"); if (!/^pnpm@\d+\.\d+\.\d+$/.test(p.packageManager) || p.version !== process.env.VERSION) process.exit(1); process.stdout.write(p.packageManager)')
+          npm install --prefix /tmp/pnpm --global "$manager"
+          pnpm install --frozen-lockfile --config.engine-strict=true
+          trap 'if [[ -f coverage/lcov.info && ! -L coverage/lcov.info ]]; then cp coverage/lcov.info /out/lcov.info; fi' EXIT
+          pnpm check:full
+          node -e 'try { const value = process.env.VITE_API_BASE_URL; const u = new URL(value); if (/^https?:[/][/][^/?#@\\\s\x00-\x1f\x7f]+[/]?$/i.test(value) && u.hostname) process.exit(0); } catch {} console.error("请配置无凭据和路径的公开仓库变量 VITE_API_BASE_URL"); process.exit(1)'
+          pnpm build
+          pnpm audit --audit-level=high
+          [[ -d dist && ! -L dist && -z "$(find dist -type l -print -quit)" ]]
+          (cd dist && zip -qr /out/release.zip .)
+          BUILD
+          # 候选程序只能写容器临时目录和独立输出目录；禁止构建日志触发 runner 命令。
+          marker=$(cat /proc/sys/kernel/random/uuid)
+          echo "::stop-commands::$marker"
+          trap 'echo "::$marker::"' EXIT
+          docker run --rm --cap-drop=ALL --security-opt=no-new-privileges \
+            --user "$(id -u):$(id -g)" \
+            --mount "type=bind,src=$RUNNER_TEMP/candidate.tar.gz,dst=/source.tar.gz,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/build-candidate.sh,dst=/build.sh,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/candidate-out,dst=/out" \
+            --env VERSION --env VITE_API_BASE_URL asgard-release-builder bash /build.sh
+      - name: Collect regular output files
+        if: always()
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/candidate-out"
+          copy_file() {
+            [[ -f "$1" && ! -L "$1" && -s "$1" && "$(stat -c %h "$1")" = 1 ]] || return 1
+            cp -- "$1" "$2"
+          }
+          if [[ -e "$out/lcov.info" || -L "$out/lcov.info" ]]; then
+            copy_file "$out/lcov.info" "$GITHUB_WORKSPACE/lcov.info"
+          fi
+          if [[ -e "$out/release.zip" || -L "$out/release.zip" ]]; then
+            copy_file "$out/release.zip" "$GITHUB_WORKSPACE/asgard-frontend-template-$VERSION.zip"
+          fi
       - name: Preserve coverage report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-lcov
-          path: coverage/lcov.info
+          path: lcov.info
           if-no-files-found: ignore
           retention-days: 7
-      - name: Build production assets
-        env:
-          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
-        run: |
-          node -e 'try { const value = process.env.VITE_API_BASE_URL; const u = new URL(value); if (/^https?:[/][/][^/?#@\\\s\x00-\x1f\x7f]+[/]?$/i.test(value) && u.hostname) process.exit(0); } catch {} console.error("请配置无凭据和路径的公开仓库变量 VITE_API_BASE_URL"); process.exit(1)'
-          pnpm build
-      - run: pnpm audit --audit-level=high
-      - name: Create release ZIP
-        env:
-          VERSION: ${{ needs.verify.outputs.version }}
-        run: cd dist && zip -qr "../asgard-frontend-template-$VERSION.zip" .
       - name: Upload build artifact
         id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

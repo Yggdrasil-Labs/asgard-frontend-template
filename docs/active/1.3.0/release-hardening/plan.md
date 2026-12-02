@@ -10,7 +10,7 @@ Node 采用 22 主版本，不锁补丁、不新增 `.node-version`，不修改 
 
 - Create Tag 手工入口必填已合并的 `release_pr`；自动入口明确关联发布 PR。校验 manifest、package、changelog 版本，稳定版数字顺序、main 祖先关系，并剥离 annotation tag 后比较 SHA；同名异 SHA 拒绝。
 - `RELEASE_TOKEN` 缺失即失败，不降级；Token 不进入 URL。Create Tag 与 Release 共用发布并发组（`cancel-in-progress: false`、`queue: max`），同时只运行一个发布流程；Release Please 使用独立组。
-- Release 保留手工 Tag 恢复；固定候选 SHA 执行完整质检、构建和 high 级审计。独立 publish job 只用写 Token 上传本轮固定 artifact ID；checkout main 加载小 helper 并复核，不运行 pnpm。构建 job 只读。
+- Release 保留手工 Tag 恢复；固定候选 SHA 执行完整质检、构建和 high 级审计。独立 publish job 只用写 Token 上传本轮固定 artifact ID；checkout main 加载小 helper 并复核，不运行 pnpm。构建 job 使用只读令牌按提交下载源码归档，候选代码在隔离容器执行。宿主按固定文件名核对并上传产物。
 - 普通 ZIP 沿用 softprops action 且 `overwrite_files: false`。已有正式 Release 且 ZIP 已上传、大小大于零时直接跳过；正式 Release 缺 ZIP、不完整草稿或附件冲突时阻断并人工核查，不清理 starter、不改历史 Tag。
 - Docker 使用 `node:22-alpine`，按 `packageManager` 安装 pnpm，冻结安装并设置 `HUSKY=0`；校验 MODE，仅开放 `VITE_API_BASE_URL` 一个公开 ARG。`.dockerignore` 递归排除敏感文件。
 - 生产 Release 要求公开变量 `VITE_API_BASE_URL` 为无凭据、路径、查询的 HTTP(S) origin；使用标准 inline 脚本校验，不加运行依赖。无镜像 digest 或精确补丁一致门禁。

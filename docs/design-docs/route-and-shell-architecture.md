@@ -40,6 +40,12 @@ app-route-schema.ts
 
 如果没有共享策略层，shell 行为就会泄漏到页面组件、布局组件、临时 router guard 和重复工具函数中。
 
+## RFC 修订：依赖方向
+
+1.3.0 提案（待审阅）：架构地图和领域图的箭头从使用方指向依赖方。路由注册读取 schema、加载页面并同步 store；Shell 消费路由协议、store 和公共组件；Customer 页面调用 API，将业务结果交给表单和表格展示。执行顺序见上方「核心流转」。
+
+依赖方向可用 `pnpm depcruise` 核对，具体边界见[分层规则](../../.dependency-cruiser.cjs)和[路由加载及组件依赖检查](../../scripts/check-dependencies.mjs)。
+
 ## 当前实现边界
 
 - 协议类型：`src/router/types.ts`

@@ -27,7 +27,7 @@ flowchart LR
   Pages --> Components
 ```
 
-箭头表示依赖方向；路由注册通过 glob 加载页面。精确文件边界及允许的类型依赖由 `.dependency-cruiser.cjs` 与 `scripts/check-dependencies.mjs` 校验。
+箭头表示依赖方向；路由注册通过 glob 加载页面。精确文件边界及允许的类型依赖由 `.dependency-cruiser.cjs` 与 `scripts/check-dependencies.mjs` 校验。见[依赖方向 RFC](docs/design-docs/route-and-shell-architecture.md#rfc-修订依赖方向)。
 
 **依赖规则：**
 
