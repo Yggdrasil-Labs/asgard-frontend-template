@@ -2,234 +2,176 @@ name: Release
 
 on:
   push:
-    tags:
-      - 'v*'
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 恢复发布的稳定版本 Tag
+        required: true
+        type: string
 
-env:
-  NODE_VERSION: '22.14.0'
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: asgard-release-write
+  cancel-in-progress: false
+  queue: max
 
 jobs:
-  build-verify:
+  verify:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          ref: ${{ github.ref }}
-          fetch-depth: 0
-
-      - name: Setup Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-
-      - name: Get pnpm store directory
-        shell: bash
-        run: |
-          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
-
-      - name: Setup pnpm cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ env.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-store-
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Lint check
-        run: pnpm lint
-
-      - name: Type check
-        run: pnpm type-check
-
-  build-release:
-    runs-on: ubuntu-latest
-    needs: [build-verify]
-    permissions:
-      contents: read
+    timeout-minutes: 10
+    outputs:
+      commit: ${{ steps.release.outputs.commit }}
+      tag: ${{ steps.release.outputs.tag }}
+      version: ${{ steps.release.outputs.version }}
+      skip: ${{ steps.release.outputs.skip }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.ref }}
-          fetch-depth: 0
-
-      - name: Setup Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+          ref: main
+          persist-credentials: false
+      - name: Validate tag and skip completed release
+        id: release
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          TAG: ${{ inputs.tag }}
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          script: |
+            const { resolveRelease, publishedRelease } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/release-checks.mjs`);
+            const release = await resolveRelease(github, context.repo, { eventName: context.eventName, ref: context.ref, tag: process.env.TAG, eventSha: context.sha });
+            for (const [key, value] of Object.entries(release)) core.setOutput(key, String(value));
+            core.setOutput('skip', String(Boolean(await publishedRelease(github, context.repo, release.tag))));
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-
-      - name: Get pnpm store directory
-        shell: bash
+  build:
+    needs: verify
+    if: needs.verify.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - name: Download fixed candidate source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ needs.verify.outputs.commit }}
         run: |
-          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
-
-      - name: Setup pnpm cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ env.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-store-
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Get version from tag
-        id: get_version
+          set -euo pipefail
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/tarball/$COMMIT" > "$RUNNER_TEMP/candidate.tar.gz"
+      - name: Build and verify candidate in isolated container
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VERSION: ${{ needs.verify.outputs.version }}
         run: |
-          # 从 tag 获取版本号
-          TAG_NAME=${GITHUB_REF#refs/tags/}
-          VERSION=${TAG_NAME#v}  # 移除 'v' 前缀
-          echo "Tag: $TAG_NAME"
-          echo "Version: $VERSION"
-          echo "tag=$TAG_NAME" >> $GITHUB_OUTPUT
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-
-      - name: Build for production
-        run: pnpm build
-
-      - name: Upload build artifacts
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/candidate-out"
+          docker build -q -t asgard-release-builder - <<'DOCKERFILE'
+          FROM node:22-bookworm
+          RUN apt-get update && apt-get install -y --no-install-recommends zip && rm -rf /var/lib/apt/lists/*
+          DOCKERFILE
+          cat > "$RUNNER_TEMP/build-candidate.sh" <<'BUILD'
+          set -euo pipefail
+          mkdir /tmp/work /tmp/build-home
+          export HOME=/tmp/build-home HUSKY=0
+          export PATH="/tmp/pnpm/bin:$PATH"
+          cd /tmp/work
+          tar -xzf /source.tar.gz --strip-components=1
+          manager=$(node -e 'const p=require("./package.json"); if (!/^pnpm@\d+\.\d+\.\d+$/.test(p.packageManager) || p.version !== process.env.VERSION) process.exit(1); process.stdout.write(p.packageManager)')
+          npm install --prefix /tmp/pnpm --global "$manager"
+          pnpm install --frozen-lockfile --config.engine-strict=true
+          trap 'if [[ -f coverage/lcov.info && ! -L coverage/lcov.info ]]; then cp coverage/lcov.info /out/lcov.info; fi' EXIT
+          pnpm check:full
+          node -e 'try { const value = process.env.VITE_API_BASE_URL; const u = new URL(value); if (/^https?:[/][/][^/?#@\\\s\x00-\x1f\x7f]+[/]?$/i.test(value) && u.hostname) process.exit(0); } catch {} console.error("请配置无凭据和路径的公开仓库变量 VITE_API_BASE_URL"); process.exit(1)'
+          pnpm build
+          pnpm audit --audit-level=high
+          [[ -d dist && ! -L dist && -z "$(find dist -type l -print -quit)" ]]
+          (cd dist && zip -qr /out/release.zip .)
+          BUILD
+          # 候选程序只能写容器临时目录和独立输出目录；禁止构建日志触发 runner 命令。
+          marker=$(cat /proc/sys/kernel/random/uuid)
+          echo "::stop-commands::$marker"
+          trap 'echo "::$marker::"' EXIT
+          docker run --rm --cap-drop=ALL --security-opt=no-new-privileges \
+            --user "$(id -u):$(id -g)" \
+            --mount "type=bind,src=$RUNNER_TEMP/candidate.tar.gz,dst=/source.tar.gz,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/build-candidate.sh,dst=/build.sh,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/candidate-out,dst=/out" \
+            --env VERSION --env VITE_API_BASE_URL asgard-release-builder bash /build.sh
+      - name: Collect regular output files
+        if: always()
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/candidate-out"
+          copy_file() {
+            [[ -f "$1" && ! -L "$1" && -s "$1" && "$(stat -c %h "$1")" = 1 ]] || return 1
+            cp -- "$1" "$2"
+          }
+          if [[ -e "$out/lcov.info" || -L "$out/lcov.info" ]]; then
+            copy_file "$out/lcov.info" "$GITHUB_WORKSPACE/lcov.info"
+          fi
+          if [[ -e "$out/release.zip" || -L "$out/release.zip" ]]; then
+            copy_file "$out/release.zip" "$GITHUB_WORKSPACE/asgard-frontend-template-$VERSION.zip"
+          fi
+      - name: Preserve coverage report
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: dist-${{ steps.get_version.outputs.version }}
-          path: dist/
-          retention-days: 30
+          name: coverage-lcov
+          path: lcov.info
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload build artifact
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-zip
+          path: asgard-frontend-template-${{ needs.verify.outputs.version }}.zip
+          if-no-files-found: error
 
-  create-github-release:
+  publish:
+    needs: [verify, build]
     runs-on: ubuntu-latest
-    needs: [build-release]
+    timeout-minutes: 10
     permissions:
       contents: write
+      pull-requests: read
     steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.ref }}
-          fetch-depth: 0
-
-      - name: Get version from tag
-        id: get_version
-        run: |
-          # 从 tag 获取版本
-          TAG_NAME=${GITHUB_REF#refs/tags/}
-          VERSION=${TAG_NAME#v}  # 移除 'v' 前缀
-          echo "Tag: $TAG_NAME"
-          echo "Version: $VERSION"
-          echo "tag=$TAG_NAME" >> $GITHUB_OUTPUT
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-
-      - name: Extract release notes from CHANGELOG
-        id: changelog
-        run: |
-          TAG_NAME="${{ steps.get_version.outputs.tag }}"
-          VERSION="${{ steps.get_version.outputs.version }}"
-
-          # 默认 release notes（带图标）
-          DEFAULT_NOTES="## 🚀 Release $VERSION
-
-          Release $VERSION is now available! 🎉
-
-          📝 See the [changelog](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) for details."
-
-          # 检查 CHANGELOG.md 是否存在
-          if [ ! -f "CHANGELOG.md" ]; then
-            echo "CHANGELOG.md not found, using default release notes"
-            RELEASE_NOTES="$DEFAULT_NOTES"
-          else
-            # release-please 生成的 CHANGELOG 格式通常是：
-            # ## [1.0.0](https://...) (2024-01-01)
-            # 或
-            # ## 1.0.0 (2024-01-01)
-
-            # 尝试提取对应版本的 release notes
-            EXTRACTED=$(awk -v version="$VERSION" '
-              BEGIN {
-                found=0
-                in_section=0
-              }
-              /^## \[/ || /^## [0-9]/ {
-                if (in_section) exit
-                if (index($0, "[" version "]") > 0 || index($0, "## " version) == 1) {
-                  found=1
-                  in_section=1
-                  print
-                  next
-                }
-              }
-              in_section { print }
-            ' CHANGELOG.md)
-
-            if [ -n "$EXTRACTED" ] && [ ${#EXTRACTED} -gt 10 ]; then
-              # 为版本标题添加火箭图标
-              CHANGELOG_CONTENT=$(echo "$EXTRACTED" | sed \
-                -e 's/^## \[\([^]]*\)\]/## 🚀 Release \1/g' \
-                -e 's/^## \([0-9][^ ]*\) /## 🚀 Release \1 /g' \
-                -e 's/BREAKING CHANGE/💥 BREAKING CHANGE/g' \
-                -e 's/Breaking Change/💥 Breaking Change/g')
-
-              # 构建 release notes
-              RELEASE_NOTES=""
-              RELEASE_NOTES="${RELEASE_NOTES}🎉 **Release ${VERSION} is now available!**"
-              RELEASE_NOTES="${RELEASE_NOTES}"$'\n'$'\n'
-              RELEASE_NOTES="${RELEASE_NOTES}${CHANGELOG_CONTENT}"
-              RELEASE_NOTES="${RELEASE_NOTES}"$'\n'$'\n'
-              RELEASE_NOTES="${RELEASE_NOTES}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-              RELEASE_NOTES="${RELEASE_NOTES}"$'\n'$'\n'
-              RELEASE_NOTES="${RELEASE_NOTES}📖 [View Full Changelog](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) | 📋 [Documentation](https://github.com/${{ github.repository }}/blob/main/README.md)"
-
-              echo "Successfully extracted and enhanced release notes from CHANGELOG.md"
-            else
-              echo "Could not extract release notes from CHANGELOG.md, using default"
-              RELEASE_NOTES="$DEFAULT_NOTES"
-            fi
-          fi
-
-          # 使用 multiline output
-          {
-            echo "release_notes<<EOF"
-            echo "$RELEASE_NOTES"
-            echo "EOF"
-          } >> $GITHUB_OUTPUT
-
-          echo "Release notes prepared (first 300 chars):"
-          echo "$RELEASE_NOTES" | head -c 300
-          echo ""
-
-      - name: Download build artifacts
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+          ref: main
+          persist-credentials: false
+      - name: Recheck remote tag before publishing
+        id: release
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          TAG: ${{ needs.verify.outputs.tag }}
+          COMMIT: ${{ needs.verify.outputs.commit }}
         with:
-          name: dist-${{ steps.get_version.outputs.version }}
-          path: dist/
-
-      - name: Create release archive
-        run: |
-          VERSION="${{ steps.get_version.outputs.version }}"
-          cd dist
-          zip -r "../asgard-frontend-template-${VERSION}.zip" .
-          cd ..
-          echo "Created release archive: asgard-frontend-template-${VERSION}.zip"
-          ls -la *.zip
-
-      - name: Create GitHub Release
+          script: |
+            const { resolveRelease, publishedRelease } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/release-checks.mjs`);
+            const release = await resolveRelease(github, context.repo, { eventName: 'workflow_dispatch', ref: 'refs/heads/main', tag: process.env.TAG });
+            if (release.commit !== process.env.COMMIT) throw new Error('Tag 已移动，停止发布');
+            core.setOutput('skip', String(Boolean(await publishedRelease(github, context.repo, release.tag))));
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.release.outputs.skip != 'true'
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact_id }}
+          merge-multiple: true
+      - name: Publish ZIP without overwriting existing assets
+        if: steps.release.outputs.skip != 'true'
         uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v2.2.0
         with:
-          tag_name: ${{ steps.get_version.outputs.tag }}
-          name: Release ${{ steps.get_version.outputs.version }}
-          body: ${{ steps.changelog.outputs.release_notes }}
-          draft: false
-          prerelease: false
-          generate_release_notes: false
-          files: |
-            asgard-frontend-template-${{ steps.get_version.outputs.version }}.zip
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          tag_name: ${{ needs.verify.outputs.tag }}
+          target_commitish: ${{ needs.verify.outputs.commit }}
+          name: Release ${{ needs.verify.outputs.version }}
+          generate_release_notes: true
+          overwrite_files: false
+          fail_on_unmatched_files: true
+          files: asgard-frontend-template-${{ needs.verify.outputs.version }}.zip

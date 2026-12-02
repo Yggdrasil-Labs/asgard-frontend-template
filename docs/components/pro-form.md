@@ -82,7 +82,7 @@ const schema: FormFieldSchema[] = [
 | `schema` | `FormFieldSchema[]` | 必填 | 字段 Schema 数组 |
 | `modelValue` | `Record<string, unknown>` | 必填 | 表单值（v-model） |
 | `mode` | `'edit' \| 'readonly'` | `'edit'` | 编辑 / 只读模式 |
-| `context` | `ProFormContext` | `{}` | 透传上下文，供 when/options/transform 使用 |
+| `context` | `ProFormContext` | `{}` | 透传给使用上下文的校验条件和同步选项函数 |
 | `layout` | `ProFormLayout` | — | 表单级布局：`labelWidth`、`labelPosition` |
 | `loading` | `boolean` | `false` | 加载态（为 true 时表单项 disabled） |
 
@@ -133,7 +133,7 @@ const schema: FormFieldSchema[] = [
 ## 行为说明（实现细节）
 
 - 根节点为 Element Plus `ElForm`，`validate-on-rule-change` 固定为 `false`，避免规则对象引用变化导致整表反复校验。
-- 依赖字段（`runtime.dependencies`）变化时，会对配置了 `runtime.validation` 且 `revalidateOnDependencyChange !== false` 的字段调用 `validateField`，用于刷新依赖型校验的展示；**不会**把 Promise 错误向外抛出。
+- 依赖字段（`runtime.dependencies`）变化时，会对 `revalidateOnDependencyChange !== false` 的字段调用 `validateField`，用于刷新依赖型校验的展示；**不会**把 Promise 错误向外抛出。
 - `resetFields()` 执行期间会跳过上述依赖重校验，避免与 `clearValidate` 打架产生闪烁错误。
 - 校验失败时会展开含有错误字段的折叠分组，短暂延迟后再 `scrollToField` 到第一个错误字段，以保证折叠动画结束后的可见性。
 
@@ -178,7 +178,7 @@ formRef.value?.clearFieldErrors(['email'])
 interface FormFieldSchema {
   meta: FormFieldMeta   // 标识、展示、值类型、必填、默认值
   ui: FormFieldUi       // 组件、props、布局、tooltip、options、只读、插槽
-  runtime?: FormFieldRuntime  // 可见性、禁用、依赖、动态 options、转换、校验
+  runtime?: FormFieldRuntime  // 可见性、禁用、依赖、动态 options、转换类型预留、校验
 }
 ```
 
@@ -190,7 +190,7 @@ interface FormFieldSchema {
 | `label` | `string` | 表单项标签 |
 | `valueType` | `FormFieldValueType` | 值类型：如 `'string'`、`'number'`、`'boolean'`、`'date'`、`'dateRange'`、`'array'` 等 |
 | `defaultValue` | `unknown` | 默认值，在首次合并时会填充到 model |
-| `required` | `boolean` | 是否必填（标签红星与校验可结合使用） |
+| `required` | `boolean` | 必须显式提供；为 true 时显示红星并生成非空校验规则 |
 
 ### ui（FormFieldUi）
 
@@ -200,7 +200,7 @@ interface FormFieldSchema {
 | `props` | `Record<string, unknown>` | 透传给该控件的 props |
 | `layout` | `FormFieldLayout` | 见下方 [布局](#布局) |
 | `tooltip` | `FormFieldTooltip` | 标签旁提示：`content`、`placement?` |
-| `options` | `FormFieldOption[]` | 静态选项（Select/Radio/Checkbox 等） |
+| `options` | `FormFieldOption[]` | 内置 Select 将数组渲染为 ElOption。其他控件需要选项时，由注册组件或自定义渲染插槽提供 |
 | `readonly` | `boolean` | 字段级只读 |
 | `slot` | `string` | 语义占位（如 `'custom-render'`），便于在页面级 `#custom-render` 插槽内分支；**是否走自定义渲染以是否提供 `#custom-render` 插槽为准**，见上文说明 |
 
@@ -211,10 +211,12 @@ interface FormFieldSchema {
 | `visible` | `boolean` | 为 `false` 时隐藏该字段 |
 | `disabled` | `boolean` | 字段级禁用 |
 | `readonly` | `boolean` | 字段级只读 |
-| `dependencies` | `string[]` | 依赖的 field 列表，依赖变化时会重算 options、重校验 |
-| `options` | `(formValues, context) => Option[] \| Promise<Option[]>` | 动态选项 |
-| `transform` | `FormFieldTransform` | input / submit / display 值转换 |
+| `dependencies` | `string[]` | 依赖的 field 列表，用于触发字段重校验 |
+| `options` | `(formValues, context) => FormFieldOption[] \| Promise<FormFieldOption[]>` | 内置 Select 仅消费同步数组；有 `ui.options` 时优先使用静态选项 |
+| `transform` | `FormFieldTransform` | 类型预留 input / submit / display；当前 ProForm 不执行这些转换 |
 | `validation` | `ValidationConfig` | 校验配置，见 [校验](#校验) |
+
+同步选项函数读取的 model/context 变化后会重新计算；没有异步加载、loading 或过期请求保护。需要异步选项时，由页面加载并回填 `ui.options`。值转换也由调用方完成；ProDetail 会独立消费 `transform.display`，SearchBar 使用自己的查询转换协议。
 
 ---
 
@@ -233,7 +235,7 @@ interface FormFieldSchema {
 - `labelWidth`：覆盖表单级标签宽度
 - `breakpoints`：响应式 span（`xs`、`sm`、`md`、`lg`、`xl`），透传至 `ElCol`
 
-多列示例：`span: 12` 表示半行，`span: 8` 表示 1/3 行；同行 span 之和不超过 24 会自动换行。
+多列示例：`span: 12` 表示半行，`span: 8` 表示 1/3 行；加入下一字段后同行 span 之和超过 24 时换行。
 
 ---
 
@@ -246,10 +248,10 @@ interface FormFieldSchema {
 | 属性 | 类型 | 说明 |
 |------|------|------|
 | `rules` | `ValidationRule[]` | 规则列表 |
-| `validateFirst` | `boolean` | 是否在第一条失败时停止 |
-| `validateWhenHidden` | `boolean` | 隐藏时是否仍校验，默认 false |
+| `validateFirst` | `boolean` | 类型预留，当前未传给校验器，不控制首错停止 |
+| `validateWhenHidden` | `boolean` | 默认 false；为 true 时保留隐藏字段的 rules，但字段项已卸载，不保证隐藏字段实际参与 ElForm 校验 |
 | `revalidateOnDependencyChange` | `boolean` | 依赖字段变化时是否重新校验，默认 true |
-| `debounce` | `number` | 防抖毫秒数 |
+| `debounce` | `number` | 类型预留，当前未执行防抖 |
 
 ### ValidationRule
 
@@ -279,7 +281,7 @@ interface FormFieldSchema {
 完整示例（分组、栅格、条件必填、动态选项、只读模式、提交/重置）见：
 
 - **页面**：`src/pages/pro-form-demo.vue`
-- **路由**：根据 `src/router/index.ts` 配置访问对应路径（如 `/pro-form-demo`）
+- **路由**：`/pro-form-demo`，声明位于 `src/router/app-route-schema.ts`
 
 ---
 

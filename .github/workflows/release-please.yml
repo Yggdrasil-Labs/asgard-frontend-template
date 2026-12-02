@@ -5,13 +5,20 @@ on:
     branches: [main]
   workflow_dispatch: {}
 
+concurrency:
+  group: release-please-main
+  cancel-in-progress: false
+  queue: max
+
 permissions:
   contents: write
   pull-requests: write
 
 jobs:
   release-please:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # 仅由 push / workflow_dispatch 触发（release-please-action 官方推荐模式）：
     # 移除 pull_request 触发，因为 release-please 每次运行都会 force-push 自己的
     # release 分支，若同时监听 pull_request.synchronize，会形成自触发循环，
@@ -25,6 +32,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0  # 获取完整的 Git 历史，包括所有标签
+          persist-credentials: false
 
       - uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4.4.1
         id: release
@@ -38,29 +46,20 @@ jobs:
           skip-github-release: true
 
       - name: Add 🚀 release label to PR
+        id: release-label
+        if: steps.release.outputs.prs_created == 'true'
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_PR: ${{ steps.release.outputs.pr }}
         run: |
-          echo "Waiting for PR to be searchable..."
-          # 简单的重试逻辑：尝试 5 次，每次间隔 5 秒
-          for i in {1..5}; do
-            # 显式指定 repo 以避免需要 checkout
-            PR_NUMBER=$(gh pr list --repo ${{ github.repository }} --search "head:release-please--branches--main is:open" --json number --jq '.[0].number')
+          set -euo pipefail
+          PR_NUMBER=$(jq -er '.number' <<< "$RELEASE_PR")
+          gh pr edit "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --add-label "🚀 release"
 
-            if [ -n "$PR_NUMBER" ] && [ "$PR_NUMBER" != "null" ]; then
-              echo "Found Release PR: #$PR_NUMBER"
-              gh pr edit "$PR_NUMBER" --repo ${{ github.repository }} --add-label "🚀 release"
-              echo "Added '🚀 release' label to PR #$PR_NUMBER"
-              exit 0
-            fi
-
-            echo "Attempt $i: No open release PR found yet. Retrying in 5s..."
-            sleep 5
-          done
-
-          echo "No open release PR found after retries."
-          # 不报错退出，避免标记 workflow 为失败
-          exit 0
+      - name: Report release label warning
+        if: steps.release-label.outcome == 'failure'
+        run: echo "Release Please 主流程已完成，但标签提示失败；请检查版本 PR，并按 README 发布失败后恢复章节处理。" >> "$GITHUB_STEP_SUMMARY"
 
   # 注意：实际的构建和 GitHub Release 创建由 release.yml 在 tag 推送时触发
   # Tag 由 create-tag.yml 在 Release PR 合并后创建
@@ -68,6 +67,7 @@ jobs:
     needs: release-please
     if: ${{ needs.release-please.outputs.release_created }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Log release info
         run: |

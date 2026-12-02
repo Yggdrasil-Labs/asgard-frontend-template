@@ -1,6 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
+    "scripts/release-checks.mjs",
     "src/components/{pro-form,pro-table,pro-detail,pro-dialog,search-bar}/index.ts",
     "src/types/{pro-form,pro-table,search-bar,shared-field,api/response}.ts",
     "src/utils/api/{http,utils}.ts",

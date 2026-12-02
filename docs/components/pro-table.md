@@ -8,7 +8,7 @@
 
 - **位置**：`src/components/pro-table`
 - **依赖**：Vue 3、Element Plus 2.x、类型 `@/types/pro-table`
-- **设计文档**：[Spec](../superpowers/specs/2026-03-22-pro-table-design.md)
+- **Schema 与状态类型**：`src/types/pro-table.ts`
 - **API 约定**：slot / 事件 / expose 命名规范见 [组件 API 约定](./component-api-conventions.md)
 
 ---
@@ -68,7 +68,7 @@ const columns: TableColumnSchema[] = [
 
 | 绑定 | 说明 |
 |------|------|
-| `v-model:pagination` | `{ page, pageSize, total }`；传 `pagination:false` 可关闭分页区 |
+| `v-model:pagination` | `{ page, pageSize, total }`；`:pagination="false"` 可关闭分页区 |
 | `v-model:sort` | `{ field, order }`，`order` 为 `asc` / `desc` / `null`（与 `sort-change` 映射一致） |
 | `v-model:selection` | `{ enabled, selectedRowKeys }`，`selectedRowKeys` 为 **`(string \| number)[]`**；与行键比较时统一按 **`String()`** 对齐 |
 
@@ -79,7 +79,9 @@ const columns: TableColumnSchema[] = [
 | `reserveSelection` | 多选翻页是否保留已选行，默认 **`true`**；不需要时可设 `false` |
 
 父组件负责在 **搜索条件变化时重置 `page`**；ProTable 不隐式改分页。  
-**排序**：表格触发 `update:sort` 后，由父层合并 `pagination` / 筛选参数请求列表；若列上配置了 `runtime.sorter`，可在父层结合后端约定拼排序参数（Spec §3.4）。
+**排序**：列的 `ui.sortable: true` 启用受控排序；表格触发 `update:sort` 后，由父层合并 `pagination` / 筛选参数请求列表。`runtime.sorter` 是供父层使用的类型配置，ProTable 不执行本地排序或替调用方拼接请求。
+
+`page/pageSize/total` 是组件状态，不是后端查询协议。Customer 页面将其转换为 `pageIndex/pageSize`，再用响应的 `pageIndex/pageSize/totalCount` 回填；其他数据源由调用方适配。
 
 **表头 `tooltip.icon`**：支持部分与项目 **`AppIcon`** 一致的语义名（如 `info`、`warning`、`error`、`success`）；未识别时仍显示 `?` 占位。
 
@@ -112,7 +114,7 @@ const columns: TableColumnSchema[] = [
 
 ## 错误态
 
-有 **`error`** 且非 **`loading`** 时，在表格上方展示 **`ElAlert` 错误条**，**不卸载** `ElTable`，便于保留父组件传入的当前 `data`（如失败时仍展示上次成功数据）。表格区域带轻微透明度区分状态。点击重试触发 **`retry`**。
+有 **`error`** 且非 **`loading`** 时，默认在表格上方展示 **`ElAlert` 错误条**，**不卸载** `ElTable`，便于保留父组件传入的当前 `data`（如失败时仍展示上次成功数据）。表格区域带轻微透明度区分状态。点击重试触发 **`retry`**。
 
 ---
 
@@ -125,7 +127,7 @@ const columns: TableColumnSchema[] = [
 | `cell` | 见上 |
 | `row-actions-extra` | 操作列末尾追加，作用域：`{ row }` |
 | `empty` | 覆盖空态内容 |
-| `error` | 覆盖错误条内操作区（非整条 Alert），作用域：`{ message, retry }` |
+| `error` | 替换整个错误区。通过 `message` 显示错误正文，需要重试时调用 `retry()` |
 
 仅当 `toolbar-prefix` / `toolbar-extra` 有内容时渲染工具栏容器。
 
@@ -156,13 +158,13 @@ const columns: TableColumnSchema[] = [
 
 ## 排序与表头状态
 
-受控排序通过 **`ElTable` 的 `default-sort` 与列 `sortable="custom"`** 配合；为对齐父层 `sort` 与表头箭头，根表格使用 **`:key="sort.field + sort.order"`** 做同步，**可能导致排序变化时表格内部滚动位置重置**，请在长列表场景自行权衡。
+可排序列使用 `sortable="custom"`。父层更新 `sort.field` 或 `sort.order` 后，ProTable 在下一次 DOM 更新后调用当前表格实例的 `sort()` 同步表头箭头。清空字段或排序方向时调用 `clearSort()`。
 
 ---
 
 ## 参考示例页
 
-`src/pages/pro-table-demo.vue`：列类型、分页、排序、选择、空态、`emptyMode`、错误重试、`cell` / `row-actions-extra`、表头 `tooltip.icon` 示例。
+`src/pages/pro-table-demo.vue`：列类型、分页、排序、选择、空态、`emptyMode`、错误重试、`cell` / `row-actions-extra`、表头 `tooltip.icon` 示例。访问 `/pro-table-demo`，路由声明位于 `src/router/app-route-schema.ts`。
 
 ---
 
@@ -170,4 +172,3 @@ const columns: TableColumnSchema[] = [
 
 - [ProForm](./pro-form.md)
 - [ProDetail](./pro-detail.md)
-- 展示 renderer 的后续收敛预研见 [Renderer Layer Spike](../plans/2026-03-28-renderer-layer-spike.md)

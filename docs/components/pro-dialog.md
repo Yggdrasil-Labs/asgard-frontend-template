@@ -66,17 +66,17 @@ const visible = ref(false)
 | `title` | 标题 | `''` |
 | `mode` | `custom` 或 `confirm`，`confirm` 会使用更紧凑的默认宽度 | `custom` |
 | `width` | 弹窗宽度 | `custom` 沿用 `ElDialog` 默认宽度，`confirm` 未传时默认 `480` |
-| `placement` | 弹窗位置 | `center` |
+| `placement` | 当前仅支持 `center` | `center` |
 | `showClose` | 是否显示右上角关闭按钮 | `true` |
 | `maskClosable` | 是否允许点击遮罩关闭 | `true` |
 | `escClosable` | 是否允许按 ESC 关闭 | `true` |
 | `showFooter` | 是否显示底部区域 | `true` |
-| `loading` | 内容区加载态 | `false` |
+| `loading` | 设置内容区 aria-busy，禁用默认取消/确认按钮；不自动渲染遮罩或禁用正文控件 | `false` |
 | `confirmLoading` | 确认按钮加载态 | `false` |
 | `confirmDisabled` | 确认按钮禁用态 | `false` |
 | `confirmText` | 确认按钮文案 | `确认` |
 | `cancelText` | 取消按钮文案 | `取消` |
-| `confirmType` | 确认按钮类型 | `primary` |
+| `confirmType` | 确认按钮类型：`primary` / `danger` | `primary` |
 | `closeOnConfirm` | 点击确认后是否自动走关闭流程 | `true` |
 | `destroyOnClose` | 关闭后是否销毁内容 | `true` |
 | `bodyClass` | 内容区 class | `''` |
@@ -99,6 +99,8 @@ const visible = ref(false)
 
 `cancel` 只用于显式取消动作，不会替代右上角关闭、遮罩关闭或 ESC 关闭。
 
+`confirm` 只是意图事件，组件不等待异步业务处理。表单保存应设置 `closeOnConfirm=false`，由页面在请求成功后关闭；正文控件的 loading/disabled 也由页面或 ProForm 单独控制。
+
 ---
 
 ## 插槽
@@ -114,6 +116,8 @@ const visible = ref(false)
 
 如果提供了 `footer` 插槽，默认取消 / 确认按钮不会渲染。
 
+`default`、`body-prefix`、`body-suffix`、`footer`、`footer-extra` 接收 `{ close, confirm, loading, confirmLoading, confirmDisabled }`；`header-extra` 无作用域参数。自定义按钮应自行使用这些状态禁用交互。
+
 ---
 
 ## 暴露方法
@@ -123,6 +127,8 @@ const visible = ref(false)
 - `open()`
 - `close()`
 - `toggle(force?)`
+
+`close()` 与关闭方向的 `toggle()` 会经过 `beforeClose(reason, { reason, close })`；reason 为 `close-icon` / `mask` / `esc` / `cancel` / `programmatic`，返回 false 可阻止关闭，也可异步返回。直接把父层 `v-model` 改成 false 不经过该钩子。`loading`/`confirmLoading` 不阻止关闭图标、ESC、遮罩或编程式关闭，需阻止时由关闭策略决定。
 
 ---
 

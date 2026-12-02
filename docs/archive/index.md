@@ -14,7 +14,7 @@
 | 需求 | 整理日期 | 核验结论 | 交付说明 |
 | --- | --- | --- | --- |
 | security-deps-audit-fix | 2026-11-27 | 修复已有实现；原始审计及远端 CI 证据未闭合，当前安全复核归 local-quality-system | [证据与剩余项](legacy/security-deps-audit-fix/delivery.md) |
-| code-governance-round-1 | 2026-11-27 | H1–H4 已实现；当前回归及生产产物日志检查待 local-quality-system 验证 | [证据与剩余项](legacy/code-governance-round-1/delivery.md) |
+| code-governance-round-1 | 2026-11-27 | H1–H4 已实现；后续本地回归及生产产物日志检查见 [1.3.0 验证摘要](../active/1.3.0/release.md#local-quality-system-本地实施与验收2026-11-27) | [证据与剩余项](legacy/code-governance-round-1/delivery.md) |
 | code-governance-round-2 | 2026-11-27 | M1–M3/B4 已实现；M1 最终方案有修正，当前回归及浏览器验证边界见说明 | [证据与剩余项](legacy/code-governance-round-2/delivery.md) |
 
 ## 迁移记录

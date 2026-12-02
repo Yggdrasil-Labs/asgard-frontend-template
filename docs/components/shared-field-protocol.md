@@ -65,9 +65,9 @@
 
 - `required`
 - `validation`
-- `transform.submit`
+- `transform.submit`（类型预留，值转换由调用方执行）
 - `dependencies`
-- 动态表单选项加载
+- 内置 Select 同步计算选项；异步选项由页面加载后传入 `ui.options`
 
 ### `ProDetail` 私有扩展
 

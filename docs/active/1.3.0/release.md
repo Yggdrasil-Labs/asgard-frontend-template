@@ -3,8 +3,8 @@
 ## 版本摘要
 
 - **版本**：1.3.0
-- **状态**：实施中（governance-alignment、local-quality-system 与 api-contract-r 已本地实现；真实 HTTP 与远端 CI 待验证，release-hardening 未开始）
-- **目标**：围绕消除技术债提升项目质量：文档治理与后端对齐、建立参考 Mimir 分层设计的本地质检体系、对接后端统一的 `R` 响应契约、核查发布链路。
+- **状态**：实施中（治理、质检、契约及精简发布加固已本地实现；本地 high/critical 审计通过，真实 HTTP 与发布演练待验证）
+- **目标**：围绕消除技术债提升项目质量：文档治理与后端对齐、建立参考 Mimir 分层设计的本地质检体系、对接后端统一的 `R` 响应契约、核查发布链路与使用文档。
 - **跨项目协同**：`api-contract-r` 依赖 Midgard 1.3.0 的 `error-contract-r` 与 `data-consistency`。契约规则以后端 [HTTP API 响应与错误契约](../../../../midgard-backend-template/docs/design-docs/arch-api-contract.md) 为唯一来源，本仓库不复制。
 
 ## 需求交付
@@ -14,9 +14,10 @@
 | 需求 | 路径 | 简述 | 依赖 | 状态 |
 |------|------|------|------|------|
 | governance-alignment | [实施计划](governance-alignment/plan.md) | 核验并归档 3 项无版本需求；文档改为版本化结构；修正技术债清单与后端交叉引用 | 无 | 已完成（文档范围；历史运行验收边界见下文） |
-| local-quality-system | [实施计划](local-quality-system/plan.md) | 引入 sonarjs、jscpd、dependency-cruiser、stylelint、knip；`check`/`check:full` 两级入口；覆盖率阈值生效；恢复 husky；`type-check` 与 build 解耦；复核 `pnpm.overrides` | 无 | 已实现，本地全量门禁通过；远端 CI 待验证 |
+| local-quality-system | [实施计划](local-quality-system/plan.md) | 引入 sonarjs、jscpd、dependency-cruiser、stylelint、knip；`check`/`check:full` 两级入口；覆盖率阈值生效；恢复 husky；`type-check` 与 build 解耦；复核 `pnpm.overrides` | 无 | 已实现，本地全量门禁及 1e84fbf 的远端 CI 通过 |
 | api-contract-r | [需求](api-contract-r/spec.md) · [设计](api-contract-r/design.md) · [计划](api-contract-r/plan.md) | 拦截器按 `R` 判定；类型重写；分页与字段级校验错误；编辑回传 `version`；领域错误码交互；后端来源明确的契约样例驱动测试 | Midgard error-contract-r、data-consistency（本地已实现） | 已实现，本地全量门禁通过；真实 HTTP 待验收 |
-| release-hardening | `1.3.0/release-hardening/` | 按后端同等标准核查发布流程的凭据、版本单调与并发 | 无 | 未开始 |
+| release-hardening | [实施计划](release-hardening/plan.md) | 精简发布来源校验、固定候选门禁、单 ZIP 发布及 Docker 公开配置 | 无 | 已本地提交 2566688；本地门禁、构建及复审通过；12 月 2 日本地发布审计通过，Docker/远端演练待验证 |
+| docs-consistency | [维护计划](docs-consistency/plan.md) | 按当前实现核对入口、组件使用说明与版本状态，修复失效引用 | 无 | 已完成（文档范围；验证见下文） |
 
 推荐顺序：governance-alignment 与 local-quality-system 先行（与后端并行），使 api-contract-r 的新代码从一开始即受门禁约束；release-hardening 可随时插入。
 
@@ -36,9 +37,9 @@
 - 分层规则：`pages` 可依赖 `components`、`api`、`utils`、`stores`；`components` 不依赖 `pages`、不直接调用 `api`；`utils` 不依赖 `pages`、`components`；禁止循环依赖。`src/` 下另有 `app`、`composables`、`config`、`constants`、`layouts`、`locales`、`router`、`types`，实施时逐一确定其层级后定稿。
 - 入口：`pnpm check`（日常：lint:fix 与 type-check，快速、自动修复）；`pnpm check:full`（全量、只检查不修改：lint、type-check、stylelint、jscpd、depcruise、knip、带覆盖率的测试）。
 - 入口命名已于 2026-11-27 确认为 check/check:full：pnpm 10 会把 precheck 作为 check 的前置脚本，不采用该命名。
-- `type-check` 与 build 解耦：当前先 build 是因为 `src/types/auto-imports.d.ts`、`components.d.ts` 由 Vite 插件生成且被 gitignore（见提交 `1c53764`）。解耦须提供不经完整构建的声明生成方式，或改为提交这两份声明并由检查校验其未过期；本方案采用跟踪声明并在全量检查中校验漂移，Vitest 不覆盖生产声明。不能简单删除 build 步骤导致类型检查缺失声明。
+- `type-check` 与 build 解耦：实施前因两份声明由 Vite 插件生成且被 gitignore，必须先 build（见提交 `1c53764`）；现已跟踪 `src/types/auto-imports.d.ts`、`components.d.ts`，通过 `types:generate` 刷新并在全量检查中校验漂移，Vitest 不覆盖生产声明。干净检出可独立执行 type-check。
 - CI 执行 `pnpm check:full`、`pnpm build`、`pnpm audit`，与本地同一入口。
-- 覆盖率：行、分支、函数分别设置阈值，初始阈值经用户确认取摸底实测值向下取整：行 31%、分支 28%、函数 24%，启用后只升不降；替换当前未在 CI 执行的行 60% 阈值；测试命令带 `--coverage` 使阈值生效。
+- 覆盖率：行、分支、函数分别设置阈值，初始阈值经用户确认取摸底实测值向下取整：行 31%、分支 28%、函数 24%，启用后只升不降；已替换原未在 CI 执行的行 60% 阈值；测试命令带 `--coverage` 使阈值生效。
 - husky：pre-commit 执行 lint-staged（eslint、stylelint），commit-msg 执行 commitlint。
 - 环境：配置 `engines` 与 `packageManager`，与 `mise.toml` 的 Node 22 一致。
 - 存量违规：先摸底记录基线，修复至零违规；误报或刻意写法就近禁用并写明原因；不使用基线文件冻结存量。
@@ -56,14 +57,15 @@
 
 **release-hardening**
 
-- 核查 `.github/workflows/release.yml`、`create-tag.yml` 与 Dockerfile 的凭据处理、版本单调性与并发协调。
-- 发现问题时按后端 release-hardening 方式修复并在 fork 演练；无问题时记录核查结论并关闭。
+- 按[实施计划](release-hardening/plan.md)保留 Release Please → Create Tag → Release；开发经 PR 合入 main，版本 PR 手动合并。
+- 仅一个 `scripts/release-checks.mjs` 校验模块；Node 22 主版本；候选 SHA 完整质检、构建和 high 级审计；单 ZIP 附件，异常发布状态交人工核查。
+- Docker 使用 `node:22-alpine`，通过公开 `VITE_API_BASE_URL` 配置生产 origin；Actions、Docker 引擎和发布后消费者仍需各自证据。
 
 ## 独立交付
 
 | 交付 | 范围 | 状态 |
 |------|------|------|
-| dependency-refresh | [七批依赖升级计划](dependency-refresh/plan.md)：21 个直接依赖定点升级；适配 antfu 换行规则与 Vite 源映射配置 | 本地门禁、构建、冻结安装及模拟接口浏览器冒烟通过；远端 CI 待验证 |
+| dependency-refresh | [七批依赖升级计划](dependency-refresh/plan.md)：21 个直接依赖定点升级；适配 antfu 换行规则与 Vite 源映射配置 | 本地门禁、构建、冻结安装及模拟接口浏览器冒烟通过；1e84fbf 的远端 CI 通过 |
 
 ## 最终验证摘要
 
@@ -131,6 +133,35 @@
 - 第七批首次与浏览器冷构建并行时，路由壳层测试触及原 5000ms 超时；单独执行该测试通过，定向 coverage 命令因只覆盖单文件、不满足全局覆盖率阈值退出 1。随后停止并行浏览器构建、串行重跑全量门禁与构建均退出 0，未提高超时或降低覆盖率阈值；资源争用是推断，未将首次失败记录为通过。
 - 使用已有 Playwright/Chromium 串行执行本地开发服务冒烟：首页/桌面壳层、ProForm 示例、Customer 表格与编辑弹窗/真实表单、带 version=3 的保存、中英文语言菜单、移动端菜单均通过，pageerror 为 0。接口使用 mock R；初轮脚本因重复“编辑”按钮定位歧义失败，限定 tbody 后通过，未为定位问题修改产品代码。未运行 Bifrost 完整套件或连接真实后端。
 - 各批有效审计报告均为 **1 moderate、0 high/critical**，剩余 minimatch 风险仍由[依赖技术债](../tech-debt-tracker.md#dependency-overrides)追踪；未限制等级的 `pnpm audit` 退出 1，不能写作零漏洞。验收仅覆盖本地；未推送、发布或验证远端 CI。原始版本元数据、各批备份与日志分别位于 `/tmp/asgard-dependency-candidates`、`/tmp/asgard-deps-upgrade`，不入库。
+
+### release-hardening 精简实施验证（2026-12-01）
+
+- 按[精简计划](release-hardening/plan.md)保留一个原生 Node 校验模块，复用 Actions GitHub 客户端，覆盖发布 PR 来源、三方版本、稳定版顺序、main 祖先及远端 Tag 剥离比较；Tag push 首次解析还核对事件 SHA。完整质检/构建/高危审计后沿用现有 Action 发布单 ZIP；同提交 Tag/完整正式发布跳过，冲突或遗留草稿阻断后人工核查，不自动清理或覆盖历史产物。
+- 已移除 `.node-version`、九模块发布工具、确定性归档/三附件与定制草稿恢复；Vite 和声明生成脚本恢复至 HEAD，mise、package.json、锁文件和业务 API 未改。CI/发布用 Node 22 主版本，Docker 仅对齐主版本、项目 pnpm、公开 origin 参数及递归敏感文件排除。
+- `pnpm check:full` 退出 0，**217 项应用单测、28 项工程测试通过**（历史记录；随后按用户要求移除其中 10 项发布校验工程测试）；公开示例 origin 的生产构建退出 0。四份工作流 YAML 解析/权限/Action SHA/artifact ID/门禁接线、实际 Tag shell 的临时 bare remote 创建与冲突/缺凭据/临时文件清理、Docker/Release 的公开配置边界验证通过。独立复审原始五维均 4/5，无剩余发现；本地证据位于 `/tmp/asgard-release-simple`，不入库。
+- Docker 引擎仍不可用，未验证容器构建、运行或镜像层；真实 Actions 调度、PAT 权限及 fork 发布演练未执行，不将本地夹具当作真实发布成功。实现及失败恢复说明已本地提交为 `2566688`（`ci(release): 加固前端版本发布与失败恢复`）；该提交事实不代表远端 CI、发布或消费者验收。
+- 已补充[发布失败恢复说明](../../../README.md#发布失败后恢复)，涵盖版本提案、补 Tag、失败 job 重试及现有 Release 缺少 ZIP 的人工补传。可选 PR 标签失败只记警告。
+- 独立安全审计发现：未修改锁文件的 eslint → cross-spawn@7.0.6 命中 [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)，报告包含 1 critical。该次发布审计失败。
+
+### 发布流程审查整改（2026-12-02）
+
+- 手工及 Tag 发布均按候选 SHA 下载源码，候选安装、质检、打包和审计在独立 Node 22 容器内执行。构建后的只读校验和写权限发布仍分开。
+- 自动/手工入口、附注 Tag、候选漂移和附件恢复分支已做本地专项验证，本次按维护决定移除这 6 项仓内回归用例。架构地图和领域图的依赖方向见[架构 RFC](../../design-docs/route-and-shell-architecture.md#rfc-修订依赖方向)，待维护者审阅。
+- 本地完整门禁通过；实际容器构建与 GitHub CodeQL 结果待远端验证。
+
+### cross-spawn 安全修复（2026-12-02）
+
+- 在 ESLint 10.16.0 的依赖范围内将锁文件中的 cross-spawn 从 7.0.6 更新为 7.1.0。冻结安装通过，ESLint 实际解析到 7.1.0。
+- 修复前审计为 1 critical、2 moderate。修复后 `pnpm audit --audit-level=high` 退出 0，剩余 2 moderate。本地 `pnpm check:full` 与配置公开 API origin 的生产构建通过。
+- 首轮覆盖率检查中路由导航用例超过 5 秒；单独运行及原配置全量复验均通过，超时原因未确认。
+
+### docs-consistency（2026-12-01）
+
+- 基准为本地 `2566688`，按[维护计划](docs-consistency/plan.md)核对当前源码和配置。README/架构页同步 Vite 8、Pinia 4、Node 范围、真实 CI 门禁与依赖更新命令；修正依赖图方向和失效导航，保留原有 MIT 名称并移除失效的 LICENSE 链接。
+- 组件文档明确 ProForm 的同步选项及尚未消费的类型预留项，修正 ProDetail 扩展 schema 示例；补齐 SearchBar 路由/插槽、ProDialog 关闭与异步提交边界，区分 ProTable 本地分页状态与 Customer API 请求协议。所有示例路由以 `app-route-schema.ts` 为准；移除不存在的旧设计/预研链接，线协议继续链接 Midgard 契约。
+- 活跃索引与发布加固摘要同步 `2566688` 的本地提交事实；归档索引链接后续验证结果，归档正文和历史验收记录保持原样，生成文档未手改。
+- 本地 Node 22.23.5 / pnpm 10.34.7：docs-evolve `lint-docs.mjs`、相对链接/锚点、README/AGENTS 的脚本引用、五个示例路由/页面及五段完整 Vue 示例的 `vue-tsc` 检查均通过；相关现有单测 **22 文件 / 171 项通过**，`git diff --check` 通过。gardening 仅提示 legacy/migrated 缺少版本 release.md；它们是既有历史容器，已有独立索引，未改成发布版本或补造交付记录。
+- 本批只改 Markdown，未重跑全量应用门禁、安全审计或远端 CI。真实 HTTP、Docker、发布演练及发布后消费者仍按各自原验收边界保留；未执行提交、推送或发布。
 
 ## 风险与遗留债务
 

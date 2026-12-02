@@ -1,5 +1,5 @@
 ---
-updated: 2026-05-26
+updated: 2026-12-01
 ---
 
 # 架构
@@ -18,12 +18,16 @@ updated: 2026-05-26
 
 ```mermaid
 flowchart LR
-  Router["路由协议"] --> Shell["Shell 渲染"]
-  Shell --> State["Shell 状态"]
-  Components["可复用组件"] --> Pages["示例页"]
-  Router --> Pages
-  State --> Shell
+  Router["路由注册与同步"] --> Protocol["路由协议"]
+  Router --> Pages["示例页"]
+  Router --> State["Shell 状态"]
+  Shell["Shell 渲染"] --> Protocol
+  Shell --> State
+  Shell --> Components["可复用组件"]
+  Pages --> Components
 ```
+
+箭头表示依赖方向；路由注册通过 glob 加载页面。精确文件边界及允许的类型依赖由 `.dependency-cruiser.cjs` 与 `scripts/check-dependencies.mjs` 校验。见[依赖方向 RFC](docs/design-docs/route-and-shell-architecture.md#rfc-修订依赖方向)。
 
 **依赖规则：**
 
@@ -44,16 +48,16 @@ flowchart LR
 
 ## 技术栈
 
-| 层级   | 技术                   | 备注                               |
-| ------ | ---------------------- | ---------------------------------- |
-| 框架   | Vue 3.5 + TypeScript 6 | Composition API + `<script setup>` |
-| 构建   | Vite 7                 | 开发 / 生产                        |
-| 状态   | Pinia 3                | UI 与 shell 状态                   |
-| 路由   | Vue Router 5           | schema 驱动                        |
-| UI 库  | Element Plus           | 基础组件                           |
-| 国际化 | Vue I18n 11            | 中英双语                           |
-| 测试   | Vitest                 | 单元测试                           |
-| 包管理 | pnpm 10                | Node >= 22.14                      |
+| 层级   | 技术                   | 备注                                          |
+| ------ | ---------------------- | --------------------------------------------- |
+| 框架   | Vue 3.5 + TypeScript 6 | Composition API + `<script setup>`            |
+| 构建   | Vite 8                 | 开发 / 生产                                   |
+| 状态   | Pinia 4                | UI 与 shell 状态                              |
+| 路由   | Vue Router 5           | schema 驱动                                   |
+| UI 库  | Element Plus           | 基础组件                                      |
+| 国际化 | Vue I18n 11            | 中英双语                                      |
+| 测试   | Vitest                 | 单元测试                                      |
+| 包管理 | pnpm 10                | Node 22 至少 22.22.2；完整范围见 package.json |
 
 ## 架构原则
 
@@ -172,12 +176,15 @@ store 边界：
 
 - `src/pages/index.vue`
 - `src/pages/*-demo.vue`
+- `src/pages/customer.vue` 与 `src/pages/customer/`
 
 这些页面的作用是：
 
 - 展示组件能力
 - 验证壳层组合效果
 - 为测试和未来使用者提供更真实的使用场景
+
+Customer 是通过 `src/api/modules/customer.ts` 消费 Midgard 的 CRUD 示例；后端线协议以 [HTTP API 响应与错误契约](../midgard-backend-template/docs/design-docs/arch-api-contract.md) 为准。通用 HTTP 工具位于 `src/utils/api/`，公共响应类型位于 `src/types/api/`。页面负责业务码、表单错误与冲突恢复，公共组件不直接调用 API。
 
 这些页面不是长期业务域模型；出现可复用行为时，应优先下沉到共享层。
 
@@ -214,14 +221,16 @@ store 边界：
 - `eslint.config.js`
 - `vitest.config.ts`
 - `tests/unit/**`
+- `tests/engineering/`
+- `package.json` 中的 `check` / `check:full`
 - `.github/workflows/ci.yml`
 
 质量模型：
 
 - 单元测试保护路由协议、shell store、共享工具与组件逻辑
 - E2E 测试已迁移至独立仓库 `bifrost-e2e`
-- lint 与 type-check 提供基础正确性约束
-- CI 是仓库质量的自动化边界
+- `check:full` 覆盖静态检查、依赖分层/循环、覆盖率、生成声明漂移与工程夹具
+- CI 使用同一门禁，再执行构建与 high/critical 审计；命令和例外见 [README](README.md#代码质量)
 
 ## 事实来源优先级
 
@@ -242,7 +251,7 @@ store 边界：
 2. 如果 route metadata 语义不够，更新 `src/router/types.ts` 与标准化逻辑
 3. 在 `src/pages/` 中添加页面组件
 4. 根据需要补充路由标准化或 shell 同步测试
-5. 更新 `docs/product-specs/` 或 `docs/design-docs/` 中的对应说明
+5. 更新本版本需求文档；涉及 shell 协议时同步 `docs/design-docs/route-and-shell-architecture.md`
 
 ### 新增一个可复用组件基元
 
@@ -250,7 +259,7 @@ store 边界：
 2. 如有需要，补充共享类型
 3. 添加单元测试
 4. 在 `docs/components/` 中新增或更新组件文档
-5. 如果它改变了模板能力，更新 `docs/FRONTEND.md` 与 `docs/product-specs/`
+5. 如果它改变了模板能力，更新 README 与本版本需求/交付说明
 
 ### 修改布局或导航行为
 
