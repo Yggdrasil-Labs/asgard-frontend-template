@@ -186,7 +186,7 @@ pnpm type-check
 pnpm test
 ```
 
-`check:full` 顺序执行 ESLint（含 Vue 脚本 SonarJS）、类型、Stylelint、重复代码、依赖分层、Knip、覆盖率、声明漂移与工程夹具检查。任一失败返回非零；生成物和报告可写入临时/忽略目录。普通 `pnpm test` 不启用覆盖率，`pnpm test:coverage` 才执行行 31%、分支 28%、函数 24% 的初始门槛；后续只升不降。
+`check:full` 顺序执行 ESLint（含 Vue 脚本 SonarJS）、类型、Stylelint、重复代码、依赖分层、Knip、覆盖率和声明漂移检查。任一失败返回非零；生成物和报告可写入临时/忽略目录。普通 `pnpm test` 不启用覆盖率，`pnpm test:coverage` 才执行行 31%、分支 28%、函数 24% 的初始门槛；后续只升不降。
 
 `src/types/auto-imports.d.ts` 与 `components.d.ts` 纳入版本管理。日常 type-check 无需 build；生成命令在无旧声明的临时副本使用生产 Vite 配置，检查可发现过期条目，Vitest 和普通 build 不重写这些声明。提交相关源码时一并提交声明变化。
 

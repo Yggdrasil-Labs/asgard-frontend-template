@@ -14,8 +14,7 @@
     "src/**/*.{ts,tsx,vue,scss,sass}",
     "tests/**/*.ts",
     "*.{ts,js,mjs,cjs}",
-    "scripts/**/*.mjs",
-    "tests/engineering/**/*.mjs"
+    "scripts/**/*.mjs"
   ],
   "ignoreUnresolved": [
     "~icons/*"
