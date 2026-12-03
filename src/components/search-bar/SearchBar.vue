@@ -8,7 +8,6 @@ import type {
   SearchBarSearchPayload,
   SearchRouteQuery,
 } from '@/types/search-bar'
-import { ElButton, ElCol, ElForm, ElRow } from 'element-plus'
 import { computed, nextTick, onMounted, ref, useSlots, watch } from 'vue'
 import { useAppBreakpoint } from '@/composables/useAppBreakpoint'
 import {

@@ -7,7 +7,6 @@ import type {
   ProDialogProps,
   ProDialogSlotProps,
 } from './types'
-import { ElButton, ElDialog, ElScrollbar } from 'element-plus'
 import { computed, onBeforeUnmount, useSlots, watch } from 'vue'
 import {
   canCloseByReason,

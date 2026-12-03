@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DetailFieldSchema, ProDetailContext } from './types'
-import { ElMessage, ElTag } from 'element-plus'
 import { computed } from 'vue'
+import { showError, showSuccess } from '@/utils/message'
 
 const props = defineProps<{
   schema: DetailFieldSchema
@@ -43,11 +43,11 @@ async function handleCopy() {
   const value = displayValue.value
   try {
     await navigator.clipboard.writeText(String(value ?? ''))
-    ElMessage.success('已复制')
+    showSuccess('已复制')
     emit('copy', { field: fieldKey.value, value })
   }
   catch {
-    ElMessage.error('复制失败')
+    showError('复制失败')
   }
 }
 </script>

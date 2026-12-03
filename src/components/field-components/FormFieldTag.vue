@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { ElTag } from 'element-plus'
-
 defineOptions({ name: 'FormFieldTag' })
 
 defineProps<{

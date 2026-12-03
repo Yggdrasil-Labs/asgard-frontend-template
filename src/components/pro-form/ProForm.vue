@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import type { FormInstance } from 'element-plus'
 import type { FormFieldSchema, ProFormEmits, ProFormProps } from '@/types/pro-form'
-import { ElCol, ElCollapse, ElCollapseItem, ElForm, ElRow } from 'element-plus'
 import { computed, nextTick, onMounted, ref, useSlots, watch } from 'vue'
 import { useAppBreakpoint } from '@/composables/useAppBreakpoint'
 import { DEFAULT_FIELD_GROUP, groupVisibleFields } from '@/utils/group-fields'
@@ -16,7 +16,7 @@ const emit = defineEmits<ProFormEmits>()
 const slots = useSlots()
 const { isMobile } = useAppBreakpoint()
 
-const formRef = ref<InstanceType<typeof ElForm> | null>(null)
+const formRef = ref<FormInstance | null>(null)
 
 /** 用于 resetFields 的初始值（仅首次合并时快照，后续不随 modelValue 覆盖） */
 const initialValues = ref<Record<string, unknown>>({})

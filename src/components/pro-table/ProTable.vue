@@ -9,14 +9,6 @@ import type {
   ProTableSortState,
   TableColumnSchema,
 } from '@/types/pro-table'
-import {
-  ElAlert,
-  ElButton,
-  ElPagination,
-  ElTable,
-  ElTableColumn,
-  ElTooltip,
-} from 'element-plus'
 import { Comment, computed, Fragment, markRaw, nextTick, onMounted, ref, Text, useSlots, watch } from 'vue'
 import AppIcon from '@/components/icon/AppIcon.vue'
 import {

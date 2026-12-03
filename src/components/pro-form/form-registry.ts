@@ -9,6 +9,13 @@ import {
   ElSwitch,
 } from 'element-plus'
 import FormFieldTag from '@/components/field-components/FormFieldTag.vue'
+import 'element-plus/es/components/checkbox/style/index'
+import 'element-plus/es/components/checkbox-group/style/index'
+import 'element-plus/es/components/date-picker/style/index'
+import 'element-plus/es/components/input/style/index'
+import 'element-plus/es/components/input-number/style/index'
+import 'element-plus/es/components/select/style/index'
+import 'element-plus/es/components/switch/style/index'
 
 const fieldComponentRegistry = new Map<string, Component>()
 

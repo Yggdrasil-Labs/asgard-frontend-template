@@ -2,6 +2,7 @@ import path from 'node:path'
 import vue from '@vitejs/plugin-vue'
 import AutoImport from 'unplugin-auto-import/vite'
 import Icons from 'unplugin-icons/vite'
+import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 import Components from 'unplugin-vue-components/vite'
 import { defineConfig } from 'vitest/config'
 import { VueRouterAutoImports } from 'vue-router/unplugin'
@@ -12,6 +13,9 @@ export default defineConfig({
     Icons(),
     Components({
       dts: false,
+      resolvers: [
+        ElementPlusResolver({ importStyle: false }),
+      ],
     }),
     AutoImport({
       imports: [

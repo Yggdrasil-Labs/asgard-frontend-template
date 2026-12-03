@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { ProDetailContext } from './types'
 import type { FormFieldSchema } from '@/types/pro-form'
-import { ElCollapse, ElCollapseItem, ElDescriptions, ElDescriptionsItem, ElTooltip } from 'element-plus'
 import { computed, ref, useSlots, watch } from 'vue'
 import { useAppBreakpoint } from '@/composables/useAppBreakpoint'
 import { DEFAULT_FIELD_GROUP, groupVisibleFields } from '@/utils/group-fields'

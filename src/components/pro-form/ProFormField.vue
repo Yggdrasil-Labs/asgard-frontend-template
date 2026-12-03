@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { FormFieldOption, FormFieldSchema, ProFormContext } from '@/types/pro-form'
-import { ElFormItem, ElOption, ElSelect, ElTooltip } from 'element-plus'
 import { computed, useSlots, watch } from 'vue'
 import { getFieldComponent } from './form-registry'
 

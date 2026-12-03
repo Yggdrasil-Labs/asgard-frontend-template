@@ -18,7 +18,7 @@
 // Element Plus 主题变量覆盖
 @use 'theme/element-overrides' as *;
 
-// Element Plus 样式由 unplugin-vue-components 按需注入（importStyle: 'sass'）
+// 模板自动导入的组件由解析器注入样式，手动导入的组件在使用处引入对应样式。
 
 :root {
   --shell-font-family:

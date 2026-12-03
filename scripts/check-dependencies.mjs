@@ -1,4 +1,4 @@
-import { globSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, globSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { compileScript, compileTemplate, parse, registerTS } from '@vue/compiler-sfc'
@@ -21,7 +21,19 @@ const { output } = await cruise(['src'], {
   ruleSet: { forbidden: config.forbidden },
 }, {}, { tsConfig })
 const graph = JSON.parse(output)
-const violations = graph.summary.violations.map(violation => `${violation.rule.name}: ${violation.from} -> ${violation.to}`)
+const violations = graph.summary.violations
+  .filter(({ rule, to }) => {
+    // 样式入口没有类型声明，使用 Node 的 ESM 解析校验实际文件。
+    if (rule.name !== 'no-unresolved' || !/^element-plus\/es\/components\/[\w-]+\/style\/index$/.test(to))
+      return true
+    try {
+      return !existsSync(new URL(import.meta.resolve(to)))
+    }
+    catch {
+      return true
+    }
+  })
+  .map(violation => `${violation.rule.name}: ${violation.from} -> ${violation.to}`)
 const modules = graph.modules.filter(module => module.source.startsWith('src/'))
 const edges = modules.flatMap(module => module.dependencies
   .filter(dependency => dependency.resolved.startsWith('src/'))
