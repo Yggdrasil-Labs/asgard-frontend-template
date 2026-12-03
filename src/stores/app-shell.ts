@@ -1,5 +1,4 @@
 import type { DeviceFormFactor } from '@/composables/useAppBreakpoint'
-import { acceptHMRUpdate, defineStore } from 'pinia'
 import { getDeviceForWidth } from '@/composables/useAppBreakpoint'
 
 export type AppDeviceType = DeviceFormFactor

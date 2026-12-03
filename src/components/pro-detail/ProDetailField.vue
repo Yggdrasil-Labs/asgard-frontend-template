@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { DetailFieldSchema, ProDetailContext } from './types'
-import { computed } from 'vue'
 import { showError, showSuccess } from '@/utils/message'
 
 const props = defineProps<{

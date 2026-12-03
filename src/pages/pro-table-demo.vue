@@ -5,7 +5,6 @@ import type {
   ProTableSortState,
   TableColumnSchema,
 } from '@/types/pro-table'
-import { computed, ref, watch } from 'vue'
 import { ProTable, registerDefaultColumnComponents } from '@/components/pro-table'
 import { showSuccess } from '@/utils/message'
 

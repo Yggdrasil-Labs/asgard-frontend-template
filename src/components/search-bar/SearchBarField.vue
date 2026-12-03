@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { FormFieldOption, ProFormContext } from '@/types/pro-form'
 import type { SearchFieldSchema } from '@/types/search-bar'
-import { computed, ref, useSlots, watch } from 'vue'
 import {
   resolveSearchFieldOptions,
   shouldResetDependentFieldValue,

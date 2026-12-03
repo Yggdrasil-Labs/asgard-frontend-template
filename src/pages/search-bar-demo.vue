@@ -5,7 +5,6 @@ import type {
   TableColumnSchema,
 } from '@/types/pro-table'
 import type { SearchFieldSchema } from '@/types/search-bar'
-import { computed, ref, watch } from 'vue'
 import { ProTable, registerDefaultColumnComponents } from '@/components/pro-table'
 import { registerDefaultSearchFieldComponents, SearchBar } from '@/components/search-bar'
 

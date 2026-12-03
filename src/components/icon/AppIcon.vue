@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { IconSource, SemanticIconName } from './icon.types'
-import { computed } from 'vue'
 import { getIconComponent } from './icon-provider'
 import SvgIcon from './SvgIcon.vue'
 

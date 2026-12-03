@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { TabRecord } from '@/stores/tabs'
-import { computed } from 'vue'
 import AppIcon from '@/components/icon/AppIcon.vue'
 
 const props = withDefaults(defineProps<{

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { ProTableContext, TableColumnSchema, TableRowAction } from '@/types/pro-table'
-import { computed } from 'vue'
 
 defineOptions({ name: 'ProTableCellActions' })
 

@@ -1,9 +1,6 @@
 <script setup lang="ts">
 import type { AppRouteRecord } from '@/router/types'
 import type { MenuNode } from '@/stores/menu'
-import { useWindowSize } from '@vueuse/core'
-import { computed, onMounted, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
 import AppPageRenderer from '@/app/shell/AppPageRenderer.vue'
 import { buildTabCacheKey } from '@/app/shell/route-cache'
 import { normalizedAppRouteSchema } from '@/router/app-route-tree'

@@ -1,5 +1,4 @@
 import i18n from '@locales/i18n'
-import { createApp } from 'vue'
 import App from '@/App.vue'
 import router from '@/router'
 import { createAppPinia } from '@/stores/pinia'

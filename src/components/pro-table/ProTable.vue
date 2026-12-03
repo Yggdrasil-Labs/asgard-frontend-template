@@ -9,7 +9,7 @@ import type {
   ProTableSortState,
   TableColumnSchema,
 } from '@/types/pro-table'
-import { Comment, computed, Fragment, markRaw, nextTick, onMounted, ref, Text, useSlots, watch } from 'vue'
+import { Comment, Fragment, Text } from 'vue'
 import AppIcon from '@/components/icon/AppIcon.vue'
 import {
   ProTableDynamicCellHost,

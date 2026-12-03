@@ -1,6 +1,5 @@
 import type { CreateCustomerRequest, CustomerCO, UpdateCustomerRequest } from '@/api/modules/customer'
 import type { ProFormExpose } from '@/types/pro-form'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { createCustomer, getCustomer, updateCustomer } from '@/api/modules/customer'
 import { ApiError } from '@/utils/api/error'
 import { confirm, showError, showSuccess } from '@/utils/message'

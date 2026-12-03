@@ -1,5 +1,4 @@
 import type { SemanticIconName } from '@/components/icon/icon.types'
-import { acceptHMRUpdate, defineStore } from 'pinia'
 
 export interface MenuNode {
   key: string

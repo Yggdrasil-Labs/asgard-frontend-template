@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { FormFieldOption, FormFieldSchema, ProFormContext } from '@/types/pro-form'
-import { computed, useSlots, watch } from 'vue'
 import { getFieldComponent } from './form-registry'
 
 defineOptions({ name: 'ProFormField' })

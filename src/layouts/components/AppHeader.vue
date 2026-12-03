@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { Locale } from '@locales/types'
-import { computed } from 'vue'
 import AppIcon from '@/components/icon/AppIcon.vue'
 import { useI18nHelper } from '@/composables/useI18n'
 

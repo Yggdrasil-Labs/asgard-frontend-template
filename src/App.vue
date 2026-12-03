@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import type { Locale } from '@/locales/config'
-import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 import AppLayoutRenderer from '@/app/shell/AppLayoutRenderer.vue'
 import { getElementLocale } from '@/locales/element-locale'
 

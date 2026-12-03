@@ -311,13 +311,16 @@ export default defineConfig({
 
 ### 自动导入
 
-以下 API 和组件无需手动导入：
+应用源码中的运行时 API 优先使用现有的自动导入清单。类型和清单之外的 API 显式导入。
 
 - **Vue API**: `ref`, `computed`, `watch`, `onMounted` 等
+- **Vue I18n**: `useI18n`
 - **Vue Router**: `useRouter`, `useRoute` 等
 - **Pinia**: `defineStore`, `storeToRefs` 等
 - **VueUse**: `useLocalStorage`, `useDark` 等
-- **组件**: Vue 模板中按需解析 `src/components/` 下的组件和 Element Plus 组件；schema 的字符串组件名仍需按组件文档注册
+- **模板组件**会自动解析 `src/components/` 下的组件。Element Plus 模板组件也会按需加载对应样式。
+- **动态字段**由组件注册表提供。注册表显式导入需要的组件和样式，schema 使用已注册的名称。
+- **消息与确认框**通过 `@/utils/message` 调用，由该模块统一引入对应样式。
 
 ### 环境变量
 

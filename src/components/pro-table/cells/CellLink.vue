@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { ProTableContext, TableColumnSchema } from '@/types/pro-table'
-import { computed, watch } from 'vue'
 
 defineOptions({ name: 'ProTableCellLink' })
 

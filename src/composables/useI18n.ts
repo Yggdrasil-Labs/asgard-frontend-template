@@ -1,8 +1,6 @@
 import type { Locale } from '@locales/types'
 import { getLanguageDisplayName } from '@locales/config'
 import { getCurrentLocale, setLocale, SUPPORTED_LOCALES } from '@locales/i18n'
-import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { STORAGE_KEYS } from '@/constants/storage'
 import { updatePageTitle } from '@/utils/initApp'
 

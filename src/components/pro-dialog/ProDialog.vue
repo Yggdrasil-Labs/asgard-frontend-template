@@ -7,7 +7,6 @@ import type {
   ProDialogProps,
   ProDialogSlotProps,
 } from './types'
-import { computed, onBeforeUnmount, useSlots, watch } from 'vue'
 import {
   canCloseByReason,
   resolveConfirmButtonType,

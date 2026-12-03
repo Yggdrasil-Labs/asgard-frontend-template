@@ -1,6 +1,3 @@
-import { useWindowSize } from '@vueuse/core'
-import { computed } from 'vue'
-
 export const APP_MOBILE_BREAKPOINT = 768
 const APP_TABLET_BREAKPOINT = 1200
 
