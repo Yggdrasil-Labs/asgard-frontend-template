@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/utils/api/error'
 import http from '@/utils/api/http'
 import request from '@/utils/api/request'
-import { envelope, responseAdapter } from './adapter'
+import { envelope, responseAdapter } from '../../support/axios-adapter'
 
 function get(data: unknown, status = 200, headers: Record<string, string> = {}) {
   return http.get('/test', undefined, {

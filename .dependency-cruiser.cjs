@@ -3,6 +3,7 @@ const protocol = 'src/router/(types|app-route-schema|app-route-tree|route-normal
 const iconType = 'src/components/icon/icon\\.types\\.ts$'
 const iconCallers = '^src/(router/types\\.ts|stores/menu\\.ts|types/vue-router\\.d\\.ts)$'
 const routeTypeCallers = '^src/types/(index\\.ts|vue-router\\.d\\.ts)$'
+const testSources = '(?:^|/)__tests__(?:/|$)|^tests(?:/|$)'
 
 function boundary(name, from, allowed) {
   return {
@@ -17,6 +18,12 @@ function boundary(name, from, allowed) {
 
 module.exports = {
   forbidden: [
+    {
+      name: 'layer-no-test-dependencies',
+      severity: 'error',
+      from: { path: '^src/', pathNot: testSources },
+      to: { path: testSources },
+    },
     {
       name: 'no-unresolved',
       severity: 'error',
@@ -95,7 +102,8 @@ module.exports = {
   options: {
     tsConfig: { fileName: 'tsconfig.app.json' },
     tsPreCompilationDeps: true,
-    doNotFollow: { path: 'node_modules' },
+    // 测试不作为生产入口，也不继续展开；保留生产代码指向测试的边供规则检查。
+    doNotFollow: { path: `node_modules|${testSources}` },
     exclude: { path: '^src/types/(auto-imports|components)\\.d\\.ts$' },
     enhancedResolveOptions: {
       exportsFields: ['exports'],

@@ -4,7 +4,7 @@ import type { PageResult, R } from '@/types/api'
 import { afterEach, describe, expect, expectTypeOf, it } from 'vitest'
 import { createCustomer, deleteCustomer, getCustomer, listCustomers, updateCustomer } from '@/api/modules/customer'
 import request from '@/utils/api/request'
-import { envelope, responseAdapter } from './adapter'
+import { envelope, responseAdapter } from '../../support/axios-adapter'
 
 const originalAdapter = request.defaults.adapter
 const customer: CustomerCO = {

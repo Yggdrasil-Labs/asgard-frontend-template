@@ -2,7 +2,7 @@ import type { PageResult } from '@/types/api'
 import { describe, expect, it } from 'vitest'
 import http from '@/utils/api/http'
 import { extractData, extractDataOrDefault, extractPaginatedData, isSuccess } from '@/utils/api/utils'
-import { envelope, responseAdapter } from './adapter'
+import { envelope, responseAdapter } from '../../support/axios-adapter'
 
 describe('r extraction', () => {
   it('reads the inner PageResult including server-corrected pagination', async () => {

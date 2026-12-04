@@ -73,6 +73,8 @@ export default defineConfig(({ mode, command }) => {
       watch: {
         usePolling: false,
         interval: 100,
+        // 组件自动导入插件的文件监听不读取 globsExclude。
+        ignored: [/(?:^|[/\\])src[/\\]components[/\\](?:.*[/\\])?__tests__(?:[/\\]|$)/],
       },
     },
     build: {

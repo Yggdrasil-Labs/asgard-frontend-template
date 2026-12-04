@@ -21,6 +21,7 @@
 | frontend-simplification | [实施计划](frontend-simplification/plan.md) | 统一应用内环境配置与语言状态，共用构建和测试配置，保留模板扩展入口 | local-quality-system | 已本地实现，完整门禁、生产构建及浏览器语言切换与刷新验证通过 |
 | pro-component-stability | [实施计划](pro-component-stability/plan.md) | 修复表单校验和重置、筛选联动与恢复、弹层关闭、表格选择与排序 | 无 | 已本地实现，284 项测试、完整质量门禁、生产构建及五个示例页浏览器验证通过 |
 | quality-check-entrypoints | [实施计划](quality-check-entrypoints/plan.md) | 精简命令并按日常、提交、推送和 CI 编排检查 | local-quality-system | 已本地实现，日常检查、提交与推送钩子、全量门禁和生产构建验证通过 |
+| test-layout | [实施计划](test-layout/plan.md) | 单元测试随模块放置，集中维护集成测试和共享资源 | local-quality-system | 已本地实现，40 个文件、284 个用例通过，逐文件覆盖结果一致，完整门禁和生产构建通过 |
 
 推荐顺序：governance-alignment 与 local-quality-system 先行（与后端并行），使 api-contract-r 的新代码从一开始即受门禁约束；release-hardening 可随时插入。
 

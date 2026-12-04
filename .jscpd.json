@@ -12,7 +12,8 @@
     "scss"
   ],
   "ignore": [
-    "**/*.d.ts"
+    "**/*.d.ts",
+    "**/__tests__/**"
   ],
   "reporters": [
     "console"

@@ -18,15 +18,15 @@ export default defineConfig({
         inline: ['element-plus', 'async-validator'],
       },
     },
-    // 本仓库运行单元测试，端到端测试由 bifrost-e2e 维护。
-    include: ['tests/unit/**/*.spec.ts'],
+    // 单元测试靠近所属模块，真实模块协作由集成测试保护；端到端测试由 bifrost-e2e 维护。
+    include: ['src/**/__tests__/**/*.spec.ts', 'tests/integration/**/*.spec.ts'],
     exclude: ['**/node_modules/**', '**/dist/**', '**/.{git,cache,output,temp}/**'],
     setupFiles: ['tests/setup/vitest-setup.ts'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],
       include: ['src/**/*.{ts,tsx,vue}'],
-      exclude: ['src/**/*.d.ts'],
+      exclude: ['src/**/*.d.ts', 'src/**/__tests__/**'],
       thresholds: {
         lines: 31,
         branches: 28,

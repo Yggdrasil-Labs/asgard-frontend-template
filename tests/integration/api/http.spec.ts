@@ -3,7 +3,7 @@ import type { AxiosResponse } from 'axios'
 import type { R } from '@/types/api'
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import http from '@/utils/api/http'
-import { envelope, responseAdapter } from './adapter'
+import { envelope, responseAdapter } from '../../support/axios-adapter'
 
 afterEach(() => vi.restoreAllMocks())
 

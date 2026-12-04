@@ -20,7 +20,7 @@ import systemFailure from '../../fixtures/api-contract-r/system-500.json'
 import fieldErrors from '../../fixtures/api-contract-r/validation-field.json'
 import objectErrors from '../../fixtures/api-contract-r/validation-object.json'
 import versionErrors from '../../fixtures/api-contract-r/validation-version.json'
-import { responseAdapter } from './adapter'
+import { responseAdapter } from '../../support/axios-adapter'
 
 // 样例来源及 HTTP 元数据见 tests/fixtures/api-contract-r/README.md。
 // 这些后端隔离测试响应不证明实际服务运行或数据库集成已通过验证。

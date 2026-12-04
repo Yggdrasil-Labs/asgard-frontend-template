@@ -48,8 +48,11 @@ asgard-frontend-template
 │   ├── utils/          # 工具函数
 │   ├── App.vue         # 根组件
 │   └── main.ts         # 应用入口
-├── tests/              # 测试文件
-│   └── setup/          # 测试配置
+├── tests/              # 集成测试与共享测试资源
+│   ├── integration/    # 组件协作、路由、页面和 API 契约
+│   ├── fixtures/       # 固定测试样例
+│   ├── setup/          # Vitest 环境初始化
+│   └── support/        # 共享测试工具
 ├── .env.example        # 环境变量示例
 ├── .gitignore
 ├── commitlint.config.js # 提交信息规范配置
@@ -67,7 +70,7 @@ asgard-frontend-template
 
 - ⚡ **现代化技术栈**: Vue 3.5 + TypeScript 6 + Vite 8
 - 🔧 **开箱即用**: 预配置 ESLint（含格式化规则）、Stylelint、Husky、Commitlint
-- 🧪 **单元测试**: Vitest 单元测试覆盖核心逻辑；E2E 测试在独立仓库 bifrost-e2e
+- 🧪 **单元测试**: Vitest 覆盖单元和集成测试，Bifrost 运行 E2E 测试
 - 🌍 **国际化支持**: Vue I18n 多语言支持，内置中英文切换
 - 📦 **自动导入**: 组件和 API 自动导入，无需手动 import
 - 🧭 **Shell 布局体系**: `AppLayoutRenderer + Default/Blank Layout + AppPageRenderer`
@@ -91,7 +94,7 @@ asgard-frontend-template
 - 🏷️ **版本管理**: Release Please 自动化版本管理和变更日志
 - 🧹 **代码质量**: Pre-commit hooks 确保代码质量
 - 🔍 **多环境支持**: 开发、测试、生产环境配置
-- 📊 **测试**: Vitest 单元测试；E2E 验收在独立仓库 bifrost-e2e 中运行
+- 📊 **测试**: 单元测试靠近源码，集成测试和覆盖率一起进入质量门禁
 
 ## 🏗️ 架构概要
 
@@ -116,7 +119,7 @@ asgard-frontend-template
 
 - [TypeScript](https://www.typescriptlang.org/) - 类型系统
 - [Vite](https://cn.vitejs.dev/) - 构建工具
-- [Vitest](https://vitest.dev/) - 单元测试框架
+- [Vitest](https://vitest.dev/) - 单元与集成测试框架
 - [ESLint](https://eslint.org/) + [@antfu/eslint-config](https://github.com/antfu/eslint-config) - 代码检查
 - [Sass](https://sass-lang.com/) - CSS 预处理器
 - [unplugin-auto-import](https://github.com/unplugin/unplugin-auto-import) / [unplugin-vue-components](https://github.com/unplugin/unplugin-vue-components) - 自动导入
@@ -160,7 +163,7 @@ pnpm preview --mode test
 | --------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | 日常开发  | `pnpm check`        | ESLint 自动修复和 Vue / TypeScript 类型检查                                                                                 |
 | 提交代码  | `pnpm check:commit` | `pre-commit` 调用 lint-staged，用 ESLint 和 Stylelint 检查、修复适用的暂存文件。`commit-msg` 单独用 commitlint 校验提交信息 |
-| 推送代码  | `pnpm check:push`   | `pre-push` 对当前工作区运行类型检查、结构检查和全部单测                                                                     |
+| 推送代码  | `pnpm check:push`   | `pre-push` 对当前工作区运行类型检查、结构检查及 Vitest 测试                                                                 |
 | CI 与发布 | `pnpm check:full`   | 依次运行 ESLint、类型检查、Stylelint、结构检查、覆盖率和声明比对，任一步失败即停止                                          |
 
 - `check:commit` 和 `check:push` 也可手动运行。
@@ -192,10 +195,12 @@ pnpm preview --mode test
 
 | 命令                   | 用途                                                                   |
 | ---------------------- | ---------------------------------------------------------------------- |
-| `pnpm test`            | 运行 Vitest 单测，可传文件路径做定向验证                               |
+| `pnpm test`            | 运行单元与集成测试，可传目录或文件路径做定向验证                       |
 | `pnpm test --coverage` | 生成覆盖率报告。行、分支和函数的初始门槛为 31%、28%、24%，后续只升不降 |
 
-E2E 测试由独立仓库维护。 [bifrost-e2e](../bifrost-e2e)
+- 单元测试放在所属模块的 `__tests__/`，例如 `src/stores/__tests__/menu.spec.ts`。
+- 真实模块协作和固定回包契约放在 `tests/integration/`。共享辅助函数位于 `tests/support/`，初始化位于 `tests/setup/`。
+- E2E 测试由独立仓库维护。 [bifrost-e2e](../bifrost-e2e)
 
 ### 依赖管理
 
