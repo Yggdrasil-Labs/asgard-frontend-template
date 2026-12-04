@@ -1,34 +1,13 @@
-import path from 'node:path'
 import vue from '@vitejs/plugin-vue'
-import AutoImport from 'unplugin-auto-import/vite'
 import Icons from 'unplugin-icons/vite'
-import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
-import Components from 'unplugin-vue-components/vite'
 import { defineConfig } from 'vitest/config'
-import { VueRouterAutoImports } from 'vue-router/unplugin'
+import { aliases, createAutoImportPlugins, scssAdditionalData } from './vite.shared.ts'
 
 export default defineConfig({
   plugins: [
     vue(),
     Icons(),
-    Components({
-      dts: false,
-      resolvers: [
-        ElementPlusResolver({ importStyle: false }),
-      ],
-    }),
-    AutoImport({
-      imports: [
-        'vue',
-        'vue-i18n',
-        'vue-router',
-        'pinia',
-        '@vueuse/core',
-        VueRouterAutoImports,
-      ],
-      dts: false,
-      vueTemplate: true,
-    }),
+    ...createAutoImportPlugins({ declarations: false, elementPlusStyle: false }),
   ],
   test: {
     // 限制本地和 CI 同时转换 Element Plus 模块的数量。
@@ -39,7 +18,7 @@ export default defineConfig({
         inline: ['element-plus', 'async-validator'],
       },
     },
-    // 默认仍以 Playwright E2E 为主；仅开启 unit spec 以支持局部验证
+    // 本仓库运行单元测试，端到端测试由 bifrost-e2e 维护。
     include: ['tests/unit/**/*.spec.ts'],
     exclude: ['**/node_modules/**', '**/dist/**', '**/.{git,cache,output,temp}/**'],
     setupFiles: ['tests/setup/vitest-setup.ts'],
@@ -58,17 +37,12 @@ export default defineConfig({
   css: {
     preprocessorOptions: {
       scss: {
-        additionalData: `@use "@scss/base/variables" as *; @use "@scss/base/mixins" as *;`,
+        additionalData: scssAdditionalData,
       },
     },
   },
   resolve: {
-    alias: {
-      '@': path.resolve(import.meta.dirname, './src'),
-      '@components': path.resolve(import.meta.dirname, './src/components'),
-      '@locales': path.resolve(import.meta.dirname, './src/locales'),
-      '@scss': path.resolve(import.meta.dirname, './src/assets/scss'),
-    },
+    alias: aliases,
   },
   define: {
     __APP_VERSION__: JSON.stringify('1.0.0'),
