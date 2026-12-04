@@ -20,6 +20,7 @@
 | docs-consistency | [维护计划](docs-consistency/plan.md) | 按当前实现核对入口、组件使用说明与版本状态，修复失效引用 | 无 | 已完成（文档范围；验证见下文） |
 | frontend-simplification | [实施计划](frontend-simplification/plan.md) | 统一应用内环境配置与语言状态，共用构建和测试配置，保留模板扩展入口 | local-quality-system | 已本地实现，完整门禁、生产构建及浏览器语言切换与刷新验证通过 |
 | pro-component-stability | [实施计划](pro-component-stability/plan.md) | 修复表单校验和重置、筛选联动与恢复、弹层关闭、表格选择与排序 | 无 | 已本地实现，284 项测试、完整质量门禁、生产构建及五个示例页浏览器验证通过 |
+| quality-check-entrypoints | [实施计划](quality-check-entrypoints/plan.md) | 精简命令并按日常、提交、推送和 CI 编排检查 | local-quality-system | 已本地实现，日常检查、提交与推送钩子、全量门禁和生产构建验证通过 |
 
 推荐顺序：governance-alignment 与 local-quality-system 先行（与后端并行），使 api-contract-r 的新代码从一开始即受门禁约束；release-hardening 可随时插入。
 
@@ -37,12 +38,12 @@
 
 - 工具：`eslint-plugin-sonarjs`（叠加 antfu 预设，对应 PMD）、`jscpd`（对应 CPD）、`dependency-cruiser`（对应 ArchUnit）、`stylelint`（scss 与 vue）、`knip`（未使用文件、导出与依赖）。配置文件放在各工具默认位置，不做共享包。
 - 分层规则：`pages` 可依赖 `components`、`api`、`utils`、`stores`；`components` 不依赖 `pages`、不直接调用 `api`；`utils` 不依赖 `pages`、`components`；禁止循环依赖。`src/` 下另有 `app`、`composables`、`config`、`constants`、`layouts`、`locales`、`router`、`types`，实施时逐一确定其层级后定稿。
-- 入口：`pnpm check`（日常：lint:fix 与 type-check，快速、自动修复）；`pnpm check:full`（全量、只检查不修改：lint、type-check、stylelint、jscpd、depcruise、knip、带覆盖率的测试）。
+- 入口：`pnpm check` 执行 ESLint 自动修复和类型检查。`pnpm check:full` 执行 ESLint、类型、样式、结构、覆盖率和声明漂移检查。
 - 入口命名已于 2026-11-27 确认为 check/check:full：pnpm 10 会把 precheck 作为 check 的前置脚本，不采用该命名。
 - `type-check` 与 build 解耦：实施前因两份声明由 Vite 插件生成且被 gitignore，必须先 build（见提交 `1c53764`）；现已跟踪 `src/types/auto-imports.d.ts`、`components.d.ts`，通过 `types:generate` 刷新并在全量检查中校验漂移，Vitest 不覆盖生产声明。干净检出可独立执行 type-check。
 - CI 执行 `pnpm check:full`、`pnpm build`、`pnpm audit`，与本地同一入口。
 - 覆盖率：行、分支、函数分别设置阈值，初始阈值经用户确认取摸底实测值向下取整：行 31%、分支 28%、函数 24%，启用后只升不降；已替换原未在 CI 执行的行 60% 阈值；测试命令带 `--coverage` 使阈值生效。
-- husky：pre-commit 执行 lint-staged（eslint、stylelint），commit-msg 执行 commitlint。
+- Husky 钩子中，`pre-commit` 调用 `check:commit`，`commit-msg` 使用 commitlint，`pre-push` 调用 `check:push`。
 - 环境：配置 `engines` 与 `packageManager`，与 `mise.toml` 的 Node 22 一致。
 - 存量违规：先摸底记录基线，修复至零违规；误报或刻意写法就近禁用并写明原因；不使用基线文件冻结存量。
 - `pnpm.overrides`：逐个尝试移除，前提是 `pnpm audit` 保持 0 个 high 漏洞；无法移除的保留并写明原因。
@@ -99,7 +100,7 @@
 - 已建立 check/check:full；type-check 独立于 build，两份生成声明纳入版本管理。types:generate/types:check 在无旧声明的临时副本按生产配置生成/比对；Vitest 和普通 build 不写声明。Node 声明为 ^22.22.2 || ^24.15.0 || >=26.0.0，匹配现有工具链要求；最终验收固定使用 Node 22.23.3、pnpm 10.34.7。
 - 首轮真实存量：Vue 脚本 SonarJS 1 处重复函数；jscpd 3 组重复；Stylelint 在对齐现有 BEM 后 169 条；Knip 结果逐项核对后保留公开模板入口，仅清理无消费者的内部导出、旧 E2E 索引和无用聚合文件。精确例外及理由见 [README](../../../README.md#代码质量)。
 - 修复采用共享字段分组、示例日期字段工厂和 shell 按钮 mixin；字段分组新增 2 项回归，覆盖隐藏字段影响的分组顺序、空组、引用及输入保持。样式保留 Safari 15 媒体查询/前缀和已有无障碍 clip 语义，不更改 R 响应契约。
-- 原生分层图补充 glob/模板组件/已知 locale JSON 边，再执行完整文件图循环检查。最终图为 192 条内部原生边（72 条类型边）、7 条 glob、1 条模板自动组件、2 条 locale 资源，0 违规；不把目录双向引用当文件循环。未知动态表达式明确失败，以下工程测试数量为当时的验证记录。当前门禁继续用 `pnpm depcruise` 检查源码依赖，原有 18 项检查器回归用例已移除。
+- 原生分层图补充 glob/模板组件/已知 locale JSON 边，再执行完整文件图循环检查。最终图为 192 条内部原生边（72 条类型边）、7 条 glob、1 条模板自动组件、2 条 locale 资源，0 违规；不把目录双向引用当文件循环。未知动态表达式明确失败，以下工程测试数量为当时的验证记录。当前 `check:structure` 调用 `scripts/check-dependencies.mjs` 检查源码依赖，原有 18 项检查器回归用例已移除。
 - 最终本地 check、check:full、build 均退出 0，前后受控文件与声明哈希一致；check 未串联全量入口。全量门禁包含 **30 个单测文件 / 97 项测试**及 **18 项工程夹具测试**，全部通过。行覆盖率 **31.68%（623/1966）**、分支 **29.19%（376/1288）**、函数 **25.41%（199/783）**，通过用户确认的 31/28/24 门槛；语句覆盖率 30.89%，未设置额外语句阈值。
 - 临时普通副本逐项负例均命中预期工具并使全量入口非零：SCSS/Vue style、认知复杂度、重复代码、反向依赖、循环、未使用文件/导出/依赖、覆盖不足、声明多余/缺失。完整依赖夹具还覆盖 glob/模板参与的循环。暂存错误样式和仅 warning 的 ESLint 夹具使 pre-commit 失败；非法提交消息被拒绝，合法中文 Conventional Commit 消息通过，未创建提交或改用户索引。
 - 最终 manifest/锁文件在无 node_modules 的临时目录完成离线 frozen-lockfile 安装；干净普通副本无需先 build 即通过 type-check 和 types:check。生产 JS 未包含 request.ts 的五类 DEV 日志标记，此证据不等同浏览器运行验证。

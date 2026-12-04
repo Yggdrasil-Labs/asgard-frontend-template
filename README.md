@@ -139,80 +139,79 @@ pnpm install
 pnpm dev
 
 # 启动测试环境开发服务器
-pnpm dev:test
+pnpm dev --mode test
 
 # 构建生产版本
 pnpm build
 
 # 构建测试环境版本
-pnpm build:test
+pnpm build --mode test
 
 # 预览构建结果
 pnpm preview
 
 # 预览测试环境构建结果
-pnpm preview:test
+pnpm preview --mode test
 ```
 
 ### 代码质量
 
-```bash
-# 日常检查：ESLint 自动修复 + 独立类型检查
-pnpm check
+| 场景      | 命令                | 检查内容                                                                                                                    |
+| --------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| 日常开发  | `pnpm check`        | ESLint 自动修复和 Vue / TypeScript 类型检查                                                                                 |
+| 提交代码  | `pnpm check:commit` | `pre-commit` 调用 lint-staged，用 ESLint 和 Stylelint 检查、修复适用的暂存文件。`commit-msg` 单独用 commitlint 校验提交信息 |
+| 推送代码  | `pnpm check:push`   | `pre-push` 对当前工作区运行类型检查、结构检查和全部单测                                                                     |
+| CI 与发布 | `pnpm check:full`   | 依次运行 ESLint、类型检查、Stylelint、结构检查、覆盖率和声明比对，任一步失败即停止                                          |
 
-# 全量只读门禁（与 CI 相同，不修改源码或受控声明）
-pnpm check:full
+- `check:commit` 和 `check:push` 也可手动运行。
+- ESLint 包含 SonarJS 规则，覆盖 Vue 脚本块。可单跑 `pnpm lint`、`pnpm lint --fix` 或 `pnpm type-check`。
+- CI 在实际推送的提交上执行冻结安装和 `check:full`，随后执行生产构建和高危依赖审计。
 
-# 源码/自动导入变化后刷新两份受控类型声明
-pnpm types:generate
+#### 项目结构检查
 
-# 比对生产配置重新生成的声明，不写回源码
-pnpm types:check
+- **重复代码**由 jscpd 扫描。
+- **依赖方向与循环**按分层规则检查，涵盖路由 glob 和 Vue 本地自动导入组件。未知动态模块表达式会使检查失败，需要补充明确的解析规则。 [.dependency-cruiser.cjs](.dependency-cruiser.cjs) · [检查脚本](scripts/check-dependencies.mjs)
+- 自动导入的外部包仍按外部依赖处理。Schema 中的字符串组件名在运行时解析。
+- **未使用代码**由 Knip 检查，包括文件、导出和依赖。公开入口涵盖五个组件模块、公共字段和 API 类型、HTTP 与消息工具、Customer CRUD 示例、环境适配和 composables。 [knip.json](knip.json)
+- **Knip 例外**中，`@vue/shared` 供 Element Plus 运行时使用，`modern-normalize` 由 SCSS `@use` 引用。环境模块单独豁免重复导出，以兼容默认和具名 `env` 入口。
 
-# ESLint 检查
-pnpm lint
+单独运行 `pnpm check:structure` 可以执行以上检查。
 
-# ESLint 自动修复
-pnpm lint:fix
+#### 类型声明
 
-# TypeScript 类型检查
-pnpm type-check
-```
+| 命令                  | 用途                                                                          |
+| --------------------- | ----------------------------------------------------------------------------- |
+| `pnpm type-check`     | 检查源代码类型，可直接使用仓库里的声明                                        |
+| `pnpm types:check`    | 重新生成两份声明并比对，发现漂移即失败                                        |
+| `pnpm types:generate` | 刷新受版本管理的 `src/types/auto-imports.d.ts` 和 `src/types/components.d.ts` |
+
+- 声明检查和生成均在无旧声明的临时副本中使用生产 Vite 配置。
+- 声明写回由 `types:generate` 完成。提交相关源码时一并提交声明变更。
 
 ### 测试
 
-```bash
-# 运行单元测试（Vitest）
-pnpm test
-```
+| 命令                   | 用途                                                                   |
+| ---------------------- | ---------------------------------------------------------------------- |
+| `pnpm test`            | 运行 Vitest 单测，可传文件路径做定向验证                               |
+| `pnpm test --coverage` | 生成覆盖率报告。行、分支和函数的初始门槛为 31%、28%、24%，后续只升不降 |
 
-`check:full` 顺序执行 ESLint（含 Vue 脚本 SonarJS）、类型、Stylelint、重复代码、依赖分层、Knip、覆盖率和声明漂移检查。任一失败返回非零；生成物和报告可写入临时/忽略目录。普通 `pnpm test` 不启用覆盖率，`pnpm test:coverage` 才执行行 31%、分支 28%、函数 24% 的初始门槛；后续只升不降。
-
-`src/types/auto-imports.d.ts` 与 `components.d.ts` 纳入版本管理。日常 type-check 无需 build；生成命令在无旧声明的临时副本使用生产 Vite 配置，检查可发现过期条目，Vitest 和普通 build 不重写这些声明。提交相关源码时一并提交声明变化。
-
-依赖分层由 `.dependency-cruiser.cjs` 定义，`scripts/check-dependencies.mjs` 补充路由 glob 与 Vue 本地自动组件依赖后检查文件环。未知动态模块表达式会失败，需先扩展明确的解析支持；框架外部自动导入、字符串组件选择不推断不存在的内部文件边。
-
-Knip 将五个组件桶、公共字段/API 类型、HTTP/消息工具、Customer CRUD 示例、环境适配和 composables 入口视为模板扩展契约，保留其供消费者使用的导出；其余文件/导出/依赖照常检查。精确依赖例外：`@vue/shared` 为 Element Plus 所需运行时依赖，`modern-normalize` 由 SCSS `@use` 引入。环境模块的默认/具名 env 导出是兼容别名，单独豁免重复导出；不忽略全仓 exports。
-
-pre-commit 执行 lint-staged，ESLint/Stylelint 可修复暂存文件；已配置忽略的文档提示不误拦截，真实代码 warning 仍阻断。commit-msg 执行 commitlint。CI 执行 frozen-lockfile 安装、check:full、build 和 high/critical 审计门禁。
-
-E2E 测试已迁移至独立仓库 [bifrost-e2e](../bifrost-e2e)。
+E2E 测试由独立仓库维护。 [bifrost-e2e](../bifrost-e2e)
 
 ### 依赖管理
 
 ```bash
 # 检查依赖更新
-pnpm dep:check
+pnpm outdated
 
-# 将依赖范围更新到候选版本并安装（会改 package.json 和锁文件，先评估兼容性）
-pnpm dep:update
+# 评估兼容性后定点升级，例如 axios
+pnpm update axios
 ```
 
 ## 📝 开发规范
 
 ### 提交规范
 
-项目采用 [Conventional Commits](https://www.conventionalcommits.org/) 规范：
+提交信息采用 `<type>(<scope>): <中文描述>`。 [Conventional Commits](https://www.conventionalcommits.org/)
 
 ```bash
 # 新功能
@@ -245,29 +244,38 @@ git commit -m "chore: 更新依赖"
 
 ### 发布流程
 
-项目使用 [Release Please](https://github.com/googleapis/release-please) 自动化版本管理：
+1. 在 `develop` 开发，检查通过后经 PR 合入 `main`。
+2. Release Please 创建或更新版本 PR。 [Release Please](https://github.com/googleapis/release-please)
+3. 维护者核对版本号与 `CHANGELOG.md`，手动合并版本 PR。
+4. Create Tag 校验发布来源和版本，再创建并推送 Tag。
+5. Release 对固定候选 SHA 执行完整质检、构建和高危依赖审计，发布一个版本 ZIP。
 
-1. **开发与合入**: 在 `develop` 开发，检查通过后经 PR 合入 `main`
-2. **自动创建 Release PR**: Release Please 自动创建/更新 Release PR
-3. **预览变更**: 在 Release PR 中查看版本号和 CHANGELOG
-4. **合入发布**: 当准备好发布时，合入 Release PR
-5. **自动发布**: 校验发布来源与版本后创建 Tag；固定候选提交执行完整质检、构建和高危审计，再通过现有 Action 发布一个 ZIP。
+**发布校验与执行环境**
 
-发布 PR 由维护者手动合并。Node 使用主版本 22，pnpm 版本以 `package.json` 的 `packageManager` 为准；Docker 使用 `node:22-alpine` 并按 `packageManager` 安装 pnpm。发布校验由 `scripts/release-checks.mjs` 提供，使用 Node 内置能力及 Actions 的 GitHub 客户端，不引入 HTTP 框架。Create Tag 复核指定的已合并 `release_pr` 和合并 SHA；校验 manifest、package、changelog 三方版本、稳定版数字顺序、main 祖先关系，并剥离 annotation tag 后比较 SHA。同名 Tag 指向不同提交时拒绝。
-
-Tag 推送需要 `RELEASE_TOKEN`；缺失时失败，不降级使用 `GITHUB_TOKEN`。Token 不放入 URL。Create Tag 与 Release 共用不取消的并发组，Release Please 使用独立并发组。Release 手动恢复仍使用固定 Tag，候选 SHA 通过完整质检、构建和 high 级审计后才能上传。构建 job 只读；独立 publish job 使用写 Token，只下载本轮固定 artifact ID，不运行 pnpm。正式 Release 已有非空 ZIP 时直接跳过；正式 Release 缺 ZIP、不完整草稿或附件冲突均阻断并人工核查，不清理 starter、不覆盖或移动历史 Tag。
+- **构建环境**使用 Node 22。Docker 基于 `node:22-alpine`，pnpm 版本取自 `package.json` 的 `packageManager`。
+- **版本与来源**由 Node 内置能力和 Actions 的 GitHub 客户端校验。Create Tag 核对已合并的 `release_pr`、合并 SHA、三处版本文件、稳定版本顺序及 `main` 祖先关系。 [发布校验脚本](scripts/release-checks.mjs)
+- **Tag 指向**以提交 SHA 为准，附注 Tag 会先解析到提交。同名 Tag 指向不同提交时拒绝操作。
+- **推送 Tag**要求配置 `RELEASE_TOKEN`，缺失时流程失败。凭据通过 `GIT_ASKPASS` 传递。
+- **并发控制**下，Create Tag 与 Release 共用一个并发组，进行中的任务会运行至结束。Release Please 使用独立并发组。
+- **发布产物**由只读构建 job 生成。独立 publish job 使用写入凭据，下载本轮指定 artifact ID 的 ZIP 后上传。
+- 正式 Release 已有符合要求的非空 ZIP 时，流程跳过上传。缺 ZIP、不完整草稿及附件冲突都需人工核查，并保留历史 Tag 指向和 starter 文件。
 
 #### 发布失败后恢复
 
-先打开 Actions 中失败的运行，查看失败 job、step 和工作流摘要。Release Please 的主要 job 成功但标签步骤失败时，版本 PR/manifest 更新仍是主结果；标签步骤会标为可忽略的警告。检查 main 上是否已有打开的 Release Please PR；有则按需在 PR 页面补上 `🚀 release` 标签，没有则重新运行 Release Please：
+先在 Actions 查看失败的 job、step 和工作流摘要。
+
+**版本 PR 或 Tag 未生成**
+
+- Release Please 主任务成功时，以版本 PR 和 manifest 更新为准。标签步骤失败会记为警告。
+- 已有以 `main` 为目标的版本 PR 时，可在 PR 页面补上 `🚀 release` 标签。缺少版本 PR 时，从 `main` 重跑 Release Please。
 
 ```bash
 gh workflow run release-please.yml --ref main
 ```
 
-Create Tag 因来源、候选版本文件、main 祖先关系或更高版本检查失败时，不要直接重复运行。打开失败运行摘要确认候选提交和错误，再检查对应 PR 是否已合并到本仓库 `main`、manifest/package/changelog 首个版本是否一致、候选是否仍为 main 祖先，以及是否已有更高稳定版本。修正源头后再按下面的入口恢复。
-
-从仓库 `main` 执行，替换实际版本 PR 编号或 Tag：
+- Create Tag 校验失败时，先核对候选 SHA 和版本 PR 的合并目标。
+- 确认 manifest、`package.json` 和 `CHANGELOG.md` 首个版本一致，候选 SHA 仍是 `main` 的祖先，且当前版本符合稳定版本顺序。
+- 修正源头后，用实际版本 PR 编号补 Tag。摘要显示同名 Tag 已指向预期提交时，直接恢复该 Tag 的 Release。
 
 ```bash
 # 已合并版本 PR 尚未打 Tag
@@ -277,15 +285,26 @@ gh workflow run create-tag.yml --ref main -f release_pr=81
 gh workflow run release.yml --ref main -f tag=v1.3.0
 ```
 
-Create Tag 摘要显示同名 Tag 已指向同一提交时，使用上面的 Release 命令恢复，不要再次创建或移动 Tag。若 Release 校验失败，查看 `verify` 的错误和摘要；确认 Tag 仍指向预期提交，且三方版本、main 祖先及候选发布 PR 检查通过后，再用同一命令重试。正式 Release 已有符合要求的非空 ZIP 时，流程会直接跳过上传。
+**Tag 已存在，发布失败**
 
-若发布 job 因临时故障失败，且本轮构建 ZIP 仍可下载，使用 `gh run rerun 123456789 --failed`（替换为实际运行 ID）复用原构建产物。若 artifact 已过期，或者修复的是工作流，将修复合入 main 后按原 Tag 发起新 Release。构建缺少 API origin 时修正仓库变量再重试；Tag 内源码或锁文件需要修改时，通过新版本 PR 发布修复。已有更高稳定版本时，原版本受顺序校验限制。
+- **`verify` 失败**时，核对 Tag 指向、三处版本文件、`main` 祖先关系和已合并的版本 PR，再用同一 Tag 重试。
+- **publish 临时失败且 ZIP 仍可下载**时，执行 `gh run rerun 123456789 --failed`，替换为实际运行 ID，复用原构建产物。
+- **artifact 已过期或工作流已修正**时，从 `main` 按原 Tag 发起新 Release。候选 SHA 重新通过门禁后才上传。
+- **构建缺少 API origin**时，修正仓库变量后重试。候选源码或锁文件需要修改时，用新的版本 PR 发布修复。已有更高稳定版本时，原版本仍受发布顺序校验限制。
 
-草稿和附件异常需要按 Tag 核对 Release ID、候选 SHA、构建运行和 ZIP 名称。正式 Release 仅缺少 ZIP 时，从该版本已通过全部门禁的运行下载 `release-zip`，核对该运行记录的 artifact ID，解开外层 artifact 后，在现有 Release 上传缺少的版本 ZIP。完整草稿可在同样核对后手动发布；确认是本次失败遗留且放弃的草稿，可只清理该草稿再按原 Tag 补发。遇到同名损坏附件、来源不明或无法取得可信 ZIP 时，保留现场并人工核查；必要时用新版本发布修复。
+**Release 草稿或附件异常**
 
-发布使用必填公开仓库变量 `VITE_API_BASE_URL`，只允许合法的 HTTP(S) origin；标准 inline 脚本校验，不新增运行依赖。Docker 接受 `production`、`test`、`development` 三种 MODE 和单一公开 `VITE_API_BASE_URL` 参数；`.dockerignore` 递归排除敏感文件。发布链路尚需远端 Actions、凭据和消费者验证，本地文档或静态检查不代表这些验证已通过。
+- 按 Tag 核对 Release ID、候选 SHA、构建运行和 ZIP 名称。
+- **正式 Release 缺 ZIP**时，从该版本已通过全部门禁的运行下载 `release-zip`。核对 artifact ID，解开外层 artifact，再向现有 Release 补传版本 ZIP。
+- **完整草稿**核对后可手动发布。确认是本次失败遗留且已放弃的草稿，可单独清理后按原 Tag 补发。
+- **同名损坏附件、来源不明或缺少可信 ZIP**时，保留现场并人工核查。必要时用新版本发布修复。
 
-在仓库根目录构建本地镜像时，将示例地址替换为浏览器可访问的 API origin。
+#### 发布变量与本地镜像
+
+- 发布必填公开仓库变量 `VITE_API_BASE_URL`，值为 HTTP(S) origin，由工作流内的 Node 脚本校验。
+- Docker 接受 `production`、`test`、`development` 三种 `MODE`。API 地址通过公开构建参数 `VITE_API_BASE_URL` 传入，`.dockerignore` 递归排除敏感文件。
+- 发布链路仍待远端 Actions、发布凭据和真实消费者验证。
+- 从仓库根目录构建镜像时，将示例地址替换为浏览器可访问的 API origin。
 
 ```sh
 docker build --build-arg VITE_API_BASE_URL=https://api.example.com -t asgard-frontend:local .

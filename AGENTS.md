@@ -52,6 +52,9 @@
 ```bash
 pnpm install
 pnpm check           # 日常修复 + 独立类型检查
+pnpm check:commit    # 暂存文件检查，由 pre-commit 调用
+pnpm check:push      # 当前工作区类型、结构和单元测试，由 pre-push 调用
+pnpm check:structure # 重复代码、依赖分层与未使用代码检查
 pnpm check:full      # 完整只读质量门禁
 pnpm types:generate  # 生成受控类型声明
 pnpm lint            # ESLint
