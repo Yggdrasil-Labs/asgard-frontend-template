@@ -3,7 +3,7 @@
   "minTokens": 100,
   "minLines": 10,
   "path": [
-    "src"
+    "../../src"
   ],
   "format": [
     "typescript",

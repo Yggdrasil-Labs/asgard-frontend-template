@@ -20,7 +20,7 @@
     "check": "pnpm lint --fix && pnpm type-check",
     "check:commit": "lint-staged",
     "check:push": "pnpm type-check && pnpm check:structure && pnpm test",
-    "check:structure": "jscpd && node scripts/check-dependencies.mjs && knip",
+    "check:structure": "jscpd --config config/quality/.jscpd.json && node scripts/check-dependencies.mjs && knip --config config/quality/knip.json",
     "check:full": "pnpm lint && pnpm type-check && stylelint \"src/**/*.{vue,scss}\" --max-warnings=0 && pnpm check:structure && pnpm test --coverage && pnpm types:check"
   },
   "dependencies": {
@@ -73,6 +73,18 @@
     "overrides": {
       "micromark-extension-math@3.1.0>katex": "0.18.2",
       "oxfmt@0.35.0>tinypool": "2.1.2"
+    }
+  },
+  "commitlint": {
+    "extends": [
+      "@commitlint/config-conventional"
+    ],
+    "rules": {
+      "body-max-line-length": [
+        1,
+        "always",
+        500
+      ]
     }
   },
   "lint-staged": {

@@ -29,6 +29,8 @@ asgard-frontend-template
 │   ├── release-please-config.json  # Release Please 配置
 │   └── .release-please-manifest.json # 版本追踪
 ├── .husky/             # Git Hooks
+├── config/
+│   └── quality/        # 重复代码、依赖分层与未使用代码检查配置
 ├── public/             # 静态资源（favicon、manifest 等）
 ├── src/
 │   ├── assets/         # 静态资源
@@ -55,10 +57,9 @@ asgard-frontend-template
 │   └── support/        # 共享测试工具
 ├── .env.example        # 环境变量示例
 ├── .gitignore
-├── commitlint.config.js # 提交信息规范配置
 ├── eslint.config.js    # ESLint 配置
 ├── index.html          # HTML 入口
-├── package.json        # 项目依赖
+├── package.json        # 项目依赖、命令与提交信息规范
 ├── tsconfig.json       # TypeScript 配置
 ├── vite.config.ts      # Vite 配置
 └── vitest.config.ts    # Vitest 配置
@@ -172,10 +173,10 @@ pnpm preview --mode test
 
 #### 项目结构检查
 
-- **重复代码**由 jscpd 扫描。
-- **依赖方向与循环**按分层规则检查，涵盖路由 glob 和 Vue 本地自动导入组件。未知动态模块表达式会使检查失败，需要补充明确的解析规则。 [.dependency-cruiser.cjs](.dependency-cruiser.cjs) · [检查脚本](scripts/check-dependencies.mjs)
+- **重复代码**由 jscpd 扫描。 [jscpd 配置](config/quality/.jscpd.json)
+- **依赖方向与循环**按分层规则检查，涵盖路由 glob 和 Vue 本地自动导入组件。未知动态模块表达式会使检查失败，需要补充明确的解析规则。 [依赖分层配置](config/quality/.dependency-cruiser.cjs) · [检查脚本](scripts/check-dependencies.mjs)
 - 自动导入的外部包仍按外部依赖处理。Schema 中的字符串组件名在运行时解析。
-- **未使用代码**由 Knip 检查，包括文件、导出和依赖。公开入口涵盖五个组件模块、公共字段和 API 类型、HTTP 与消息工具、Customer CRUD 示例、环境适配和 composables。 [knip.json](knip.json)
+- **未使用代码**由 Knip 检查，包括文件、导出和依赖。公开入口涵盖五个组件模块、公共字段和 API 类型、HTTP 与消息工具、Customer CRUD 示例、环境适配和 composables。 [Knip 配置](config/quality/knip.json)
 - **Knip 例外**中，`@vue/shared` 供 Element Plus 运行时使用，`modern-normalize` 由 SCSS `@use` 引用。环境模块单独豁免重复导出，以兼容默认和具名 `env` 入口。
 
 单独运行 `pnpm check:structure` 可以执行以上检查。

@@ -5,7 +5,7 @@ import { compileScript, compileTemplate, parse, registerTS } from '@vue/compiler
 import { cruise } from 'dependency-cruiser'
 import extractTSConfig from 'dependency-cruiser/config-utl/extract-ts-config'
 import ts from 'typescript'
-import config from '../.dependency-cruiser.cjs'
+import config from '../config/quality/.dependency-cruiser.cjs'
 
 // 与 vite.shared.ts 的生产组件扫描范围保持一致。外部解析器和自动导入只增加包依赖。
 registerTS(() => ts)
