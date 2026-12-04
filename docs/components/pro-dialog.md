@@ -130,6 +130,10 @@ const visible = ref(false)
 
 `close()` 与关闭方向的 `toggle()` 会经过 `beforeClose(reason, { reason, close })`；reason 为 `close-icon` / `mask` / `esc` / `cancel` / `programmatic`，返回 false 可阻止关闭，也可异步返回。直接把父层 `v-model` 改成 false 不经过该钩子。`loading`/`confirmLoading` 不阻止关闭图标、ESC、遮罩或编程式关闭，需阻止时由关闭策略决定。
 
+遮罩关闭沿用 `ElDialog` 的完整按下、抬起、点击手势判断；ESC 由其焦点栈处理。上层 `ElDialog` / `ElMessageBox` 的按钮、遮罩或 ESC 操作不会触发下面 `ProDialog` 的关闭钩子。
+
+关闭请求只在当前打开会话中有效；新的关闭请求会取代旧请求。外部关闭、重新打开或卸载后，旧的异步结果和 `context.close()` 均失效。钩子抛错或 Promise 拒绝会中止尚未完成的关闭请求，保持弹窗打开，并使该请求的 `context.close()` 失效。
+
 ---
 
 ## 使用建议

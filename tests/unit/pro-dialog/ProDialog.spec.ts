@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import type { App, Ref } from 'vue'
-import type { ProDialogExpose, ProDialogProps } from '@/components/pro-dialog/types'
+import type { ProDialogBeforeCloseContext, ProDialogExpose, ProDialogProps } from '@/components/pro-dialog/types'
+import { ElDialog, ElMessageBox } from 'element-plus'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, defineComponent, h, nextTick, ref } from 'vue'
 import ProDialog from '@/components/pro-dialog/ProDialog.vue'
@@ -26,6 +27,7 @@ interface MountedDialog {
 const mountedDialogs: MountedDialog[] = []
 
 afterEach(() => {
+  ElMessageBox.close()
   mountedDialogs.splice(0).forEach((dialog) => {
     dialog.unmount()
   })
@@ -34,6 +36,26 @@ afterEach(() => {
 
 function flush() {
   return Promise.resolve().then(() => nextTick())
+}
+
+function click(target: Element | null) {
+  expect(target).not.toBeNull()
+  for (const type of ['mousedown', 'mouseup', 'click'])
+    target?.dispatchEvent(new MouseEvent(type, { bubbles: true }))
+}
+
+function pressEscape() {
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  let reject!: (reason: unknown) => void
+  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise
+    reject = rejectPromise
+  })
+  return { promise, resolve, reject }
 }
 
 function mountDialog(
@@ -122,6 +144,7 @@ function mountDialog(
 
   const app = createApp(Host)
   app.mount(container)
+  let unmounted = false
 
   const dialog = {
     app,
@@ -135,6 +158,9 @@ function mountDialog(
       await flush()
     },
     unmount() {
+      if (unmounted)
+        return
+      unmounted = true
       app.unmount()
       container.remove()
     },
@@ -145,6 +171,343 @@ function mountDialog(
 }
 
 describe('pro-dialog', () => {
+  it('捕获与冒泡之间执行微任务时，禁用遮罩仍可由 Escape 关闭', async () => {
+    const beforeClose = vi.fn().mockReturnValue(true)
+    const dialog = mountDialog({
+      modelValue: true,
+      maskClosable: false,
+      escClosable: true,
+      beforeClose,
+    })
+    await dialog.flush()
+
+    // 原生键盘事件会在监听器之间执行微任务；jsdom 的 dispatchEvent 不会。
+    vi.useFakeTimers({
+      toFake: ['queueMicrotask'],
+    })
+    const flushCaptureMicrotasks = () => vi.runAllTicks()
+    document.addEventListener('keydown', flushCaptureMicrotasks, true)
+    try {
+      pressEscape()
+      await dialog.flush()
+
+      expect(dialog.visible.value).toBe(false)
+      expect(beforeClose).toHaveBeenCalledExactlyOnceWith('esc', expect.objectContaining({ reason: 'esc' }))
+    }
+    finally {
+      document.removeEventListener('keydown', flushCaptureMicrotasks, true)
+      vi.useRealTimers()
+    }
+  })
+
+  it('在 Escape 分派完成后的同轮遮罩点击保留 mask 来源', async () => {
+    const beforeClose = vi.fn().mockReturnValue(true)
+    const dialog = mountDialog({ modelValue: true, escClosable: false, beforeClose })
+    await dialog.flush()
+
+    pressEscape()
+    click(document.querySelector('.el-overlay-dialog'))
+    await dialog.flush()
+
+    expect(dialog.visible.value).toBe(false)
+    expect(beforeClose).toHaveBeenCalledExactlyOnceWith('mask', expect.objectContaining({ reason: 'mask' }))
+  })
+
+  it('点击上层确认框的保留输入按钮不会关闭编辑弹窗', async () => {
+    const beforeClose = vi.fn().mockReturnValue(true)
+    const dialog = mountDialog({ modelValue: true, beforeClose })
+    await dialog.flush()
+
+    const confirmation = ElMessageBox.confirm('放弃编辑？', '未保存的输入', {
+      cancelButtonText: '保留输入',
+    }).catch(action => action)
+    await dialog.flush()
+
+    const cancelButton = document.querySelector<HTMLButtonElement>('.el-message-box__btns .el-button')
+    expect(cancelButton?.textContent).toContain('保留输入')
+    cancelButton?.click()
+    await dialog.flush()
+
+    expect(await confirmation).toBe('cancel')
+    expect(dialog.visible.value).toBe(true)
+    expect(beforeClose).not.toHaveBeenCalled()
+    expect(dialog.events.cancel).not.toHaveBeenCalled()
+  })
+
+  it.each(['esc', 'mask'] as const)('上层 MessageBox 的 %s 关闭不会影响编辑弹窗', async (reason) => {
+    const beforeClose = vi.fn().mockReturnValue(true)
+    const dialog = mountDialog({ modelValue: true, beforeClose })
+    await dialog.flush()
+
+    const confirmation = ElMessageBox.confirm('放弃编辑？').catch(action => action)
+    await dialog.flush()
+    if (reason === 'esc')
+      pressEscape()
+    else
+      click(document.querySelector('.el-overlay-message-box'))
+    await dialog.flush()
+
+    expect(await confirmation).toBe('cancel')
+    expect(dialog.visible.value).toBe(true)
+    expect(beforeClose).not.toHaveBeenCalled()
+  })
+
+  it('原生 ElDialog 在顶层时由它处理 Escape', async () => {
+    const nativeVisible = ref(false)
+    const beforeClose = vi.fn().mockReturnValue(true)
+    const dialog = mountDialog({ modelValue: true, beforeClose }, {
+      default: () => h(ElDialog, {
+        'modelValue': nativeVisible.value,
+        'title': '原生弹窗',
+        'appendToBody': true,
+        'onUpdate:modelValue': (value: boolean) => { nativeVisible.value = value },
+      }, () => '原生弹窗正文'),
+    })
+    await dialog.flush()
+    nativeVisible.value = true
+    await dialog.flush()
+
+    pressEscape()
+    await vi.waitFor(() => expect(nativeVisible.value).toBe(false))
+
+    expect(dialog.visible.value).toBe(true)
+    expect(beforeClose).not.toHaveBeenCalled()
+  })
+
+  it.each(['esc', 'mask'] as const)('多个 ProDialog 只关闭收到 %s 操作的顶层实例', async (reason) => {
+    const lowerBeforeClose = vi.fn().mockReturnValue(true)
+    const lower = mountDialog({ modelValue: true, title: '底层弹窗', beforeClose: lowerBeforeClose })
+    await lower.flush()
+    const upperBeforeClose = vi.fn().mockReturnValue(true)
+    const upper = mountDialog({ modelValue: true, title: '顶层弹窗', beforeClose: upperBeforeClose })
+    await upper.flush()
+
+    if (reason === 'esc')
+      pressEscape()
+    else
+      click(document.querySelector('[role="dialog"][aria-label="顶层弹窗"]'))
+    await upper.flush()
+
+    expect(upper.visible.value).toBe(false)
+    expect(lower.visible.value).toBe(true)
+    expect(upperBeforeClose).toHaveBeenCalledExactlyOnceWith(reason, expect.objectContaining({ reason }))
+    expect(lowerBeforeClose).not.toHaveBeenCalled()
+    expect(upper.events.cancel).not.toHaveBeenCalled()
+  })
+
+  it('顶层禁用 Escape 时不会关闭下面的 ProDialog', async () => {
+    const beforeClose = vi.fn().mockReturnValue(true)
+    const lower = mountDialog({ modelValue: true, beforeClose })
+    await lower.flush()
+    const upper = mountDialog({ modelValue: true, escClosable: false })
+    await upper.flush()
+
+    pressEscape()
+    await upper.flush()
+
+    expect(upper.visible.value).toBe(true)
+    expect(lower.visible.value).toBe(true)
+    expect(beforeClose).not.toHaveBeenCalled()
+  })
+
+  it('正文点击及从正文拖到遮罩的手势不会关闭弹窗', async () => {
+    const beforeClose = vi.fn().mockReturnValue(true)
+    const dialog = mountDialog({ modelValue: true, beforeClose })
+    await dialog.flush()
+
+    click(document.querySelector('[data-testid="dialog-body"]'))
+    const mask = document.querySelector('.el-overlay-dialog')
+    document.querySelector('[data-testid="dialog-body"]')?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    mask?.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
+    mask?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await dialog.flush()
+
+    expect(dialog.visible.value).toBe(true)
+    expect(beforeClose).not.toHaveBeenCalled()
+  })
+
+  it.each(['resolve', 'context'] as const)('外部关闭并重新打开后，旧请求的 %s 不能关闭新会话', async (completion) => {
+    const pending = deferred<boolean>()
+    let context!: ProDialogBeforeCloseContext
+    const beforeClose = vi.fn().mockImplementation((_reason, closeContext) => {
+      context = closeContext
+      return pending.promise
+    })
+    const dialog = mountDialog({ modelValue: true, beforeClose })
+    await dialog.flush()
+    click(document.querySelector('[data-testid="dialog-cancel"]'))
+    await dialog.flush()
+
+    dialog.visible.value = false
+    await dialog.flush()
+    dialog.visible.value = true
+    await dialog.flush()
+    if (completion === 'context')
+      context.close()
+    pending.resolve(completion === 'resolve')
+    await dialog.flush()
+
+    expect(dialog.visible.value).toBe(true)
+    expect(dialog.events.cancel).not.toHaveBeenCalled()
+  })
+
+  it('卸载后旧钩子的完成与 context.close 不再触发取消事件', async () => {
+    const pending = deferred<boolean>()
+    let context!: ProDialogBeforeCloseContext
+    const dialog = mountDialog({
+      modelValue: true,
+      beforeClose: (_reason, closeContext) => {
+        context = closeContext
+        return pending.promise
+      },
+    })
+    await dialog.flush()
+    click(document.querySelector('[data-testid="dialog-cancel"]'))
+    await dialog.flush()
+
+    dialog.unmount()
+    context.close()
+    pending.resolve(true)
+    await dialog.flush()
+
+    expect(dialog.events.cancel).not.toHaveBeenCalled()
+  })
+
+  it('后一次关闭请求会取代前一次等待中的请求', async () => {
+    const pending = deferred<boolean>()
+    const beforeClose = vi.fn().mockReturnValueOnce(pending.promise).mockReturnValue(false)
+    const dialog = mountDialog({ modelValue: true, beforeClose })
+    await dialog.flush()
+    click(document.querySelector('[data-testid="dialog-cancel"]'))
+    await dialog.flush()
+    dialog.dialogRef.value?.close()
+    await dialog.flush()
+
+    pending.resolve(true)
+    await dialog.flush()
+
+    expect(beforeClose).toHaveBeenCalledTimes(2)
+    expect(dialog.visible.value).toBe(true)
+    expect(dialog.events.cancel).not.toHaveBeenCalled()
+  })
+
+  it('旧请求延迟拒绝不会使新的关闭请求失效', async () => {
+    const first = deferred<boolean>()
+    const second = deferred<boolean>()
+    const beforeClose = vi.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+    const dialog = mountDialog({ modelValue: true, beforeClose })
+    await dialog.flush()
+    click(document.querySelector('[data-testid="dialog-cancel"]'))
+    await dialog.flush()
+    dialog.dialogRef.value?.close()
+    await dialog.flush()
+
+    first.reject(new Error('旧确认请求失败'))
+    await dialog.flush()
+    second.resolve(true)
+    await dialog.flush()
+
+    expect(dialog.visible.value).toBe(false)
+    expect(dialog.events.cancel).not.toHaveBeenCalled()
+  })
+
+  it.each(['close-icon', 'cancel', 'programmatic'] as const)('保留 %s 关闭来源和取消事件语义', async (reason) => {
+    const beforeClose = vi.fn().mockReturnValue(true)
+    const dialog = mountDialog({ modelValue: true, beforeClose })
+    await dialog.flush()
+    if (reason === 'programmatic')
+      dialog.dialogRef.value?.close()
+    else if (reason === 'cancel')
+      click(document.querySelector('[data-testid="dialog-cancel"]'))
+    else
+      click(document.querySelector('[data-testid="dialog-close"]'))
+    await dialog.flush()
+
+    expect(beforeClose).toHaveBeenCalledExactlyOnceWith(reason, expect.objectContaining({ reason }))
+    expect(dialog.visible.value).toBe(false)
+    expect(dialog.events.cancel).toHaveBeenCalledTimes(Number(reason === 'cancel'))
+  })
+
+  it.each(['throw', 'reject'] as const)('beforeClose %s 时保持打开并允许下一次正常关闭', async (failure) => {
+    let failedContext!: ProDialogBeforeCloseContext
+    const beforeClose = vi.fn().mockImplementationOnce((_reason, context) => {
+      failedContext = context
+      if (failure === 'throw')
+        throw new Error('关闭确认失败')
+      return Promise.reject(new Error('关闭确认失败'))
+    }).mockReturnValue(true)
+    const dialog = mountDialog({ modelValue: true, beforeClose })
+    await dialog.flush()
+
+    click(document.querySelector('[data-testid="dialog-cancel"]'))
+    await dialog.flush()
+    failedContext.close()
+    await dialog.flush()
+
+    expect(dialog.visible.value).toBe(true)
+    expect(dialog.events.cancel).not.toHaveBeenCalled()
+
+    click(document.querySelector('[data-testid="dialog-cancel"]'))
+    await dialog.flush()
+
+    expect(dialog.visible.value).toBe(false)
+    expect(dialog.events.cancel).toHaveBeenCalledTimes(1)
+  })
+
+  it('禁用遮罩和 Escape 时保留弹窗，显式取消仍经过钩子', async () => {
+    const beforeClose = vi.fn().mockReturnValue(true)
+    const dialog = mountDialog({
+      modelValue: true,
+      maskClosable: false,
+      escClosable: false,
+      beforeClose,
+    })
+    await dialog.flush()
+
+    click(document.querySelector('.el-overlay-dialog'))
+    pressEscape()
+    await dialog.flush()
+    expect(dialog.visible.value).toBe(true)
+    expect(beforeClose).not.toHaveBeenCalled()
+
+    click(document.querySelector('[data-testid="dialog-cancel"]'))
+    await dialog.flush()
+    expect(dialog.visible.value).toBe(false)
+    expect(beforeClose).toHaveBeenCalledExactlyOnceWith('cancel', expect.objectContaining({ reason: 'cancel' }))
+    expect(dialog.events.cancel).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([true, false])('destroyOnClose=%s 时保留对应的内容生命周期', async (destroyOnClose) => {
+    const DraftInput = defineComponent({
+      setup() {
+        const draft = ref('初始输入')
+        return () => h('input', {
+          'data-testid': 'draft',
+          'value': draft.value,
+          'onInput': (event: Event) => { draft.value = (event.target as HTMLInputElement).value },
+        })
+      },
+    })
+    const dialog = mountDialog({ modelValue: true, destroyOnClose }, {
+      default: () => h(DraftInput),
+    })
+    await dialog.flush()
+    const input = document.querySelector<HTMLInputElement>('[data-testid="draft"]')
+    expect(input).not.toBeNull()
+    input!.value = '未保存的输入'
+    input!.dispatchEvent(new Event('input', { bubbles: true }))
+
+    dialog.dialogRef.value?.close()
+    await vi.waitFor(() => expect(dialog.events.closed).toHaveBeenCalledTimes(1))
+    expect(dialog.events.close).toHaveBeenCalledTimes(1)
+    expect(Boolean(document.querySelector('[data-testid="draft"]'))).toBe(!destroyOnClose)
+
+    dialog.dialogRef.value?.open()
+    await dialog.flush()
+    expect(document.querySelector<HTMLInputElement>('[data-testid="draft"]')?.value)
+      .toBe(destroyOnClose ? '初始输入' : '未保存的输入')
+  })
+
   it('applies width and renders the default footer', async () => {
     const dialog = mountDialog({
       title: '编辑状态',
@@ -218,7 +581,7 @@ describe('pro-dialog', () => {
     dialog.dialogRef.value?.open()
     await dialog.flush()
 
-    document.body.querySelector('.el-overlay')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    click(document.body.querySelector('.el-overlay-dialog'))
     await dialog.flush()
 
     expect(dialog.events.cancel).toHaveBeenCalledTimes(1)
