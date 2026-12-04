@@ -39,6 +39,17 @@ const effectiveReadonly = computed(
   () => props.readonly || props.schema.runtime?.readonly || props.schema.ui.readonly || false,
 )
 
+/** 无 readonly 能力的内置控件通过 disabled 阻止交互，插槽仍分别接收两种状态。 */
+const controlDisabled = computed(() => effectiveDisabled.value || (
+  effectiveReadonly.value
+  && [
+    'Select',
+    'Switch',
+    'Checkbox',
+    'CheckboxGroup',
+  ].includes(props.schema.ui.component)
+))
+
 const fieldComponent = computed(() =>
   getFieldComponent(props.schema.ui.component),
 )
@@ -48,6 +59,8 @@ const fieldValue = computed({
     return props.modelValue[fieldKey.value]
   },
   set(value: unknown) {
+    if (effectiveDisabled.value || effectiveReadonly.value)
+      return
     const nextValue: Record<string, unknown> = {
       ...props.modelValue,
       [fieldKey.value]: value,
@@ -94,7 +107,7 @@ const selectModelValue = computed(() => {
 /** 合并 schema.ui.props，并保证 readonly/disabled 由 ProForm 控制，不被 schema 覆盖 */
 const mergedFieldProps = computed(() => ({
   ...(props.schema.ui.props ?? {}),
-  disabled: effectiveDisabled.value,
+  disabled: controlDisabled.value,
   readonly: effectiveReadonly.value,
 }))
 </script>
@@ -149,7 +162,7 @@ const mergedFieldProps = computed(() => ({
         v-if="isSelect"
         v-bind="schema.ui.props"
         :model-value="selectModelValue"
-        :disabled="effectiveDisabled"
+        :disabled="controlDisabled"
         @update:model-value="handleValueUpdate"
       >
         <ElOption
