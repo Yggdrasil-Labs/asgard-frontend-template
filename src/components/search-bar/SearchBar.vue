@@ -13,8 +13,11 @@ import {
   collectSearchRouteQueryKeys,
   deserializeSearchValues,
   mergeSearchDefaults,
+  resolveSearchDependencies,
   resolveVisibleFields,
   routeQueryContainsAnyKey,
+  searchValuesEqual,
+  serializeSearchRouteValues,
   serializeSearchValues,
   splitSchemaGroups,
 } from './search-bar.utils'
@@ -68,7 +71,7 @@ function changedValues(prev: Record<string, unknown>, nextValue: Record<string, 
     ...Object.keys(nextValue),
   ])
   for (const key of keys) {
-    if (prev[key] !== nextValue[key])
+    if (!searchValuesEqual(prev[key], nextValue[key]))
       changed[key] = nextValue[key]
   }
   return changed
@@ -79,10 +82,7 @@ function setFieldsValue(values: Record<string, unknown>) {
     ...currentValues.value,
     ...values,
   }
-  emit('update:modelValue', nextValue)
-  const changed = changedValues(currentValues.value, nextValue)
-  if (Object.keys(changed).length > 0)
-    emit('valuesChange', changed, nextValue)
+  updateValues(resolveSearchDependencies(props.schema, currentValues.value, nextValue, Object.keys(values)))
 }
 
 function getFieldsValue(): Record<string, unknown> {
@@ -102,7 +102,7 @@ async function syncRouteQuery(serializedValues: Record<string, unknown>) {
     return
 
   // 路由同步只保留当前 SearchBar 负责的 query 键，避免误删页面上其他筛选器或分页参数。
-  const nextSerialized = serializeSearchValues(
+  const nextSerialized = serializeSearchRouteValues(
     props.schema,
     serializedValues,
     searchContext.value,
@@ -157,8 +157,7 @@ function buildResetValues(): Record<string, unknown> {
 
 async function reset() {
   const nextValue = buildResetValues()
-  emit('update:modelValue', nextValue)
-  emit('valuesChange', changedValues(currentValues.value, nextValue), nextValue)
+  updateValues(nextValue)
   await syncRouteQuery(nextValue)
   const payload = {
     rawValues: nextValue,
@@ -175,11 +174,18 @@ function toggleExpand(force?: boolean) {
   emit('toggleExpand', expanded.value)
 }
 
-function handleFieldUpdate(nextValue: Record<string, unknown>) {
+function updateValues(nextValue: Record<string, unknown>) {
+  if (searchValuesEqual(props.modelValue, nextValue))
+    return
   emit('update:modelValue', nextValue)
   const changed = changedValues(currentValues.value, nextValue)
   if (Object.keys(changed).length > 0)
     emit('valuesChange', changed, nextValue)
+}
+
+function handleFieldUpdate(nextValue: Record<string, unknown>) {
+  const explicitFields = Object.keys(changedValues(currentValues.value, nextValue))
+  updateValues(resolveSearchDependencies(props.schema, currentValues.value, nextValue, explicitFields))
 }
 
 async function initializeValues() {
@@ -203,7 +209,8 @@ async function initializeValues() {
     )
   }
 
-  emit('update:modelValue', nextValue)
+  if (!searchValuesEqual(props.modelValue, nextValue))
+    emit('update:modelValue', nextValue)
   initialized.value = true
 
   if (props.autoSearchOnInit)
@@ -216,7 +223,8 @@ watch(
     if (!initialized.value)
       return
     const nextValue = mergeSearchDefaults(props.schema, props.modelValue)
-    emit('update:modelValue', nextValue)
+    if (!searchValuesEqual(props.modelValue, nextValue))
+      emit('update:modelValue', nextValue)
   },
   { deep: true },
 )
@@ -251,7 +259,7 @@ watch(
       props.routeKey || undefined,
     )
 
-    handleFieldUpdate(nextValue)
+    updateValues(nextValue)
   },
 )
 

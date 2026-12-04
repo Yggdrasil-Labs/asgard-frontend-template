@@ -125,6 +125,29 @@ describe('search-bar utils', () => {
     })
   })
 
+  it('按 valueType 恢复 false、数字及单元素数组，保留旧 URL 形状', () => {
+    const fields: SearchFieldSchema[] = [
+      'boolean',
+      'number',
+      'array',
+      'dateRange',
+    ].map(valueType => ({
+      meta: { field: valueType, label: valueType, valueType },
+      ui: { component: 'Input' },
+    }))
+    expect(deserializeSearchValues(fields, {
+      boolean: 'false',
+      number: '0',
+      array: 'one',
+      dateRange: ['2026-03-01'],
+    }, {})).toEqual({
+      boolean: false,
+      number: 0,
+      array: ['one'],
+      dateRange: ['2026-03-01'],
+    })
+  })
+
   it('支持带 routeKey 命名空间的 query 反序列化', () => {
     const values = deserializeSearchValues(schema, {
       'filters.keyword': 'vue',

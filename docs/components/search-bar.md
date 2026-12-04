@@ -101,6 +101,10 @@ function handleSearch(payload: SearchBarSearchPayload) {
 - `transform.deserialize`
 - `preserveOnReset`
 
+`dependencies` 声明联动的上游字段。用户修改或 `setFieldsValue` 更新上游时，根组件一次性将未显式赋值的后代恢复为各自 `defaultValue`（未配置时为 `undefined`），包括收起或不可见的字段。中间字段已为空或等于默认值时，仍继续处理其后代。`setFieldsValue` 同时传入父子值时保留显式值，其未显式赋值的后代仍参与联动；初始化、外部完整模型及路由回填作为完整恢复，不额外清空子值。`update:modelValue` 和 `valuesChange` 只在值实际变化时触发，联动后的全部变化合并为一次通知。
+
+`runtime.options` 接收当前值和 `context`；声明的依赖、上下文、静态选项或加载函数变化时会重新加载。加载失败会记录警告、回退到 `ui.options` 并结束加载态；空数组表示确实没有选项。切换静态选项、发起新请求或卸载后，旧请求的结果和失败均不会覆盖当前状态。页面如需错误提示、重试或取消实际网络请求，应在加载函数中处理。
+
 ---
 
 ## Props
@@ -178,6 +182,10 @@ SearchBar 需要在已安装 Vue Router 的应用中使用，即使 `syncRoute` 
 好处是不会和页面里的其他 query 参数冲突，也更容易清理。
 
 初始化顺序为 schema 默认值 → 外部 `modelValue` → 路由 query；查询/重置通过 `router.replace` 同步，保留其他 query。外部导航改变 query 会回填表单，但不会自动触发 `search`；页面按需要加载数据。`search`/`reset` 的 `serializedValues` 不带 `routeKey` 前缀，前缀只用于路由同步。
+
+空值继续从 `serialize` 和事件 payload 中省略。当非空默认值被显式清空时，路由额外写入保留键 `__searchBarCleared`（有 `routeKey` 时同样加前缀），值为被清空的字段名列表；刷新时这些字段恢复为 `undefined`，覆盖默认值。重置恢复默认值后移除对应标记，`preserveOnReset` 字段仍保留现值。schema 字段及自定义序列化结果不要使用此保留键；它不会透传给自定义反序列化函数。没有清空标记的旧 URL、自定义 `serialize` / `deserialize` 映射继续有效。
+
+未配置 `transform.deserialize` 时，`valueType: 'boolean'` 将 `true` / `false` 字符串恢复为布尔值，`number` 将有效数字字符串恢复为数字，`array` / `dateRange` 始终恢复为数组（包括单元素 query）。数组元素仍为路由字符串；日期对象、对象值、数组元素类型及其他业务格式应通过自定义转换处理。已有非空 query 的键和值编码不变。
 
 ## 插槽
 
