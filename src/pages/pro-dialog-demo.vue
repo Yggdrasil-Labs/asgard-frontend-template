@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { FormFieldSchema } from '@/types/pro-form'
-import { computed, ref } from 'vue'
 import {
   ProDetail,
 } from '@/components/pro-detail'

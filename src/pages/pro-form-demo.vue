@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { FormFieldSchema } from '@/types/pro-form'
-import { computed, ref, watch } from 'vue'
 import {
   ProForm,
   registerDefaultFieldComponents,

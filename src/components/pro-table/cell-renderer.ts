@@ -1,6 +1,5 @@
 import type { PropType, Slots, VNode } from 'vue'
 import type { ProTableContext, TableColumnSchema } from '@/types/pro-table'
-import { defineComponent, h } from 'vue'
 import CellText from '@/components/pro-table/cells/CellText.vue'
 import { getColumnComponent } from '@/components/pro-table/column-registry'
 

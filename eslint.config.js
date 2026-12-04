@@ -48,7 +48,4 @@ export default antfu({
 }, ...sonar, {
   files: ['**/*.vue'],
   rules: sonarRules,
-}, {
-  files: ['tests/engineering/**/*.test.mjs'],
-  rules: { 'test/no-import-node-test': 'off' },
 })

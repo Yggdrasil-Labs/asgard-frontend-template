@@ -186,7 +186,7 @@ pnpm type-check
 pnpm test
 ```
 
-`check:full` 顺序执行 ESLint（含 Vue 脚本 SonarJS）、类型、Stylelint、重复代码、依赖分层、Knip、覆盖率、声明漂移与工程夹具检查。任一失败返回非零；生成物和报告可写入临时/忽略目录。普通 `pnpm test` 不启用覆盖率，`pnpm test:coverage` 才执行行 31%、分支 28%、函数 24% 的初始门槛；后续只升不降。
+`check:full` 顺序执行 ESLint（含 Vue 脚本 SonarJS）、类型、Stylelint、重复代码、依赖分层、Knip、覆盖率和声明漂移检查。任一失败返回非零；生成物和报告可写入临时/忽略目录。普通 `pnpm test` 不启用覆盖率，`pnpm test:coverage` 才执行行 31%、分支 28%、函数 24% 的初始门槛；后续只升不降。
 
 `src/types/auto-imports.d.ts` 与 `components.d.ts` 纳入版本管理。日常 type-check 无需 build；生成命令在无旧声明的临时副本使用生产 Vite 配置，检查可发现过期条目，Vitest 和普通 build 不重写这些声明。提交相关源码时一并提交声明变化。
 
@@ -311,13 +311,18 @@ export default defineConfig({
 
 ### 自动导入
 
-以下 API 和组件无需手动导入：
+应用源码中的运行时 API 优先使用现有的自动导入清单。类型和清单之外的 API 显式导入。
 
 - **Vue API**: `ref`, `computed`, `watch`, `onMounted` 等
+- **Vue I18n**: `useI18n`
 - **Vue Router**: `useRouter`, `useRoute` 等
 - **Pinia**: `defineStore`, `storeToRefs` 等
 - **VueUse**: `useLocalStorage`, `useDark` 等
-- **组件**: Vue 模板中按需解析 `src/components/` 下的组件和 Element Plus 组件；schema 的字符串组件名仍需按组件文档注册
+- **模板组件**会自动解析 `src/components/` 下的组件。Element Plus 模板组件也会按需加载对应样式。
+- **动态字段**由组件注册表提供。注册表显式导入需要的组件和样式，schema 使用已注册的名称。
+- **消息与确认框**通过 `@/utils/message` 调用，由该模块统一引入对应样式。
+
+业务页面可以从 `@/composables` 导入 `useAppBreakpoint` 和 `useI18nHelper`。`switchLocale` 切换应用语言并保存偏好。`t` 遵循 Vue I18n 的组件作用域，组件可以用自己的语言资源覆盖同名全局文案。
 
 ### 环境变量
 

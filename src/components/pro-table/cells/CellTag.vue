@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import type { ProTableContext, TableColumnSchema } from '@/types/pro-table'
-import { ElTag } from 'element-plus'
-import { computed } from 'vue'
 
 defineOptions({ name: 'ProTableCellTag' })
 

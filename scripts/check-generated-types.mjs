@@ -13,6 +13,7 @@ try {
   for (const name of [
     'src',
     'vite.config.ts',
+    'vite.shared.ts',
     'package.json',
     'index.html',
     'tsconfig.json',

@@ -1,5 +1,5 @@
 import type { Locale } from '@locales/types'
-import env from '@/config/env'
+import { env } from '@/config/env'
 
 /**
  * 初始化应用设置
@@ -28,14 +28,10 @@ export function updateLanguageAttribute(locale: Locale) {
   }
 }
 
-/**
- * 更新页面标题
- * 可以根据当前页面或语言动态更新
- */
+/** 更新页面标题，未指定页面名称时使用应用名称。 */
 export function updatePageTitle(title?: string) {
-  const baseTitle = env.APP_NAME
   const documentTitle = useTitle()
   documentTitle.value = title
-    ? `${title} - ${baseTitle}`
-    : baseTitle
+    ? `${title} - ${env.APP_NAME}`
+    : env.APP_NAME
 }

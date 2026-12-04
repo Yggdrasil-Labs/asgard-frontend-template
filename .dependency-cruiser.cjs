@@ -46,7 +46,7 @@ module.exports = {
     // Only the supplemental import.meta.glob edge may bypass this rule, from this exact file.
     boundary('router-loader', '^src/router/app-routes\\.ts$', `${protocol}|src/types/`),
     boundary('composables', { path: '^src/composables/', pathNot: '^src/composables/useI18n\\.ts$' }, 'src/(composables|types|config|constants)/|src/locales/(types|config)\\.ts$'),
-    boundary('i18n-adapter', '^src/composables/useI18n\\.ts$', 'src/(types|config|constants|locales)/|src/utils/initApp\\.ts$'),
+    boundary('i18n-adapter', '^src/composables/useI18n\\.ts$', 'src/locales/(i18n|config|types)\\.ts$|src/utils/initApp\\.ts$'),
     boundary('base-config', '^src/(config|constants)/', 'src/(config|constants|types|assets)/'),
     boundary('locale-data', { path: '^src/locales/', pathNot: '^src/locales/i18n\\.ts$' }, 'src/locales/(config|types)\\.ts$|src/locales/[^/]+/[^/]+\\.json$|src/(types|constants)/'),
     boundary('locale-initialization', '^src/locales/i18n\\.ts$', 'src/locales/(config|types)\\.ts$|src/locales/[^/]+/[^/]+\\.json$|src/(types|constants)/|src/utils/initApp\\.ts$'),

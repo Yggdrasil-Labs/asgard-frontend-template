@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import type { ProTableContext, TableColumnSchema } from '@/types/pro-table'
-import { ElAvatar } from 'element-plus'
-import { computed } from 'vue'
 
 defineOptions({ name: 'ProTableCellAvatar' })
 

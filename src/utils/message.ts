@@ -3,6 +3,8 @@
  * 业务与 schema 层通过本工具调用，不直接使用 ElMessage / ElMessageBox
  */
 import { ElMessage, ElMessageBox } from 'element-plus'
+import 'element-plus/es/components/message/style/index'
+import 'element-plus/es/components/message-box/style/index'
 
 export function showSuccess(message: string): void {
   ElMessage.success(message)

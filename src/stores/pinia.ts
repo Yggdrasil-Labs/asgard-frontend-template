@@ -3,7 +3,6 @@
  * 创建和配置 Pinia 实例
  */
 
-import { createPinia } from 'pinia'
 import piniaPluginPersistedstate from 'pinia-plugin-persistedstate'
 
 /**

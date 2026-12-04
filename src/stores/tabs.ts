@@ -1,5 +1,3 @@
-import { acceptHMRUpdate, defineStore } from 'pinia'
-
 export interface TabRecord {
   key: string
   routeName: string

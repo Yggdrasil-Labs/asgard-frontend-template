@@ -4,7 +4,6 @@
  * 约定：name 为 kebab-case 如 menu-dashboard，对应 assets/icons/menu/dashboard.svg
  */
 import type { SemanticIconName } from './icon.types'
-import { computed } from 'vue'
 
 interface Props {
   name: SemanticIconName

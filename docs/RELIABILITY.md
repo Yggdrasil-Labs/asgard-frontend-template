@@ -17,7 +17,7 @@ updated: 2026-11-27
 ## 主要机制
 
 - `pnpm check`：日常 ESLint 修复与独立类型检查。
-- `pnpm check:full`：只读执行 lint、类型、Vue/SCSS 样式、重复代码、依赖分层/循环、未使用代码、覆盖率、受控声明漂移及工程夹具验证。任何子项失败使入口失败；不会自动修复源码。
+- `pnpm check:full` 依次检查 lint、类型、Vue/SCSS 样式、重复代码、依赖分层与循环、未使用代码、单元测试覆盖率和受控声明漂移。任一子项失败时，门禁返回非零退出码。
 - `pnpm test:coverage`：保护路由、store、工具函数与组件不变量；行/分支/函数初始门槛为 31/28/24，后续只升不降。覆盖率不能替代场景断言。
 - `pnpm types:generate` / `pnpm types:check`：按生产配置刷新/核验受控声明；干净检出无需先构建即可进行类型检查。
 - pre-commit / commit-msg：分别执行暂存文件检查与提交信息检查。

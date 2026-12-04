@@ -1,6 +1,5 @@
 import type { ProTablePaginationState } from '@/types/pro-table'
 import axios from 'axios'
-import { onBeforeUnmount, ref, watch } from 'vue'
 import { listCustomers } from '@/api/modules/customer'
 import { ApiError } from '@/utils/api/error'
 import { extractPaginatedData } from '@/utils/api/utils'

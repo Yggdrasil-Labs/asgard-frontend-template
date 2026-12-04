@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
-import { RouterView, useRoute } from 'vue-router'
 import { buildRouteCacheKey } from '@/app/shell/route-cache'
 import { useKeepAliveStore, useTabsStore } from '@/stores'
 

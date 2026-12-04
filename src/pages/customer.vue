@@ -2,14 +2,12 @@
 import type { FormFieldSchema } from '@/types/pro-form'
 import type { TableColumnSchema } from '@/types/pro-table'
 import type { SearchFieldSchema } from '@/types/search-bar'
-import { ElButton } from 'element-plus'
 import { deleteCustomer } from '@/api/modules/customer'
 import { ProDialog } from '@/components/pro-dialog'
 import { ProForm, registerDefaultFieldComponents } from '@/components/pro-form'
 import { ProTable, registerDefaultColumnComponents } from '@/components/pro-table'
 import { registerDefaultSearchFieldComponents, SearchBar } from '@/components/search-bar'
 import { confirm, showSuccess } from '@/utils/message'
-
 import { useCustomerEditor } from './customer/useCustomerEditor'
 import { reportCustomerError, useCustomerList } from './customer/useCustomerList'
 

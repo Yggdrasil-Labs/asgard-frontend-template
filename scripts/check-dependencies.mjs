@@ -1,4 +1,4 @@
-import { globSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, globSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { compileScript, compileTemplate, parse, registerTS } from '@vue/compiler-sfc'
@@ -7,8 +7,7 @@ import extractTSConfig from 'dependency-cruiser/config-utl/extract-ts-config'
 import ts from 'typescript'
 import config from '../.dependency-cruiser.cjs'
 
-// Keep this local adapter aligned with Components({ dirs: ['src/components'] })
-// in vite.config.ts. External resolvers/auto-imports only add package edges.
+// 与 vite.shared.ts 的生产组件扫描范围保持一致。外部解析器和自动导入只增加包依赖。
 registerTS(() => ts)
 const slash = value => value.replaceAll('\\', '/')
 const pascalCase = value => value.replace(/-(\w)/g, (_, letter) => letter.toUpperCase()).replace(/^./, letter => letter.toUpperCase())
@@ -21,7 +20,19 @@ const { output } = await cruise(['src'], {
   ruleSet: { forbidden: config.forbidden },
 }, {}, { tsConfig })
 const graph = JSON.parse(output)
-const violations = graph.summary.violations.map(violation => `${violation.rule.name}: ${violation.from} -> ${violation.to}`)
+const violations = graph.summary.violations
+  .filter(({ rule, to }) => {
+    // 样式入口没有类型声明，使用 Node 的 ESM 解析校验实际文件。
+    if (rule.name !== 'no-unresolved' || !/^element-plus\/es\/components\/[\w-]+\/style\/index$/.test(to))
+      return true
+    try {
+      return !existsSync(new URL(import.meta.resolve(to)))
+    }
+    catch {
+      return true
+    }
+  })
+  .map(violation => `${violation.rule.name}: ${violation.from} -> ${violation.to}`)
 const modules = graph.modules.filter(module => module.source.startsWith('src/'))
 const edges = modules.flatMap(module => module.dependencies
   .filter(dependency => dependency.resolved.startsWith('src/'))
@@ -98,13 +109,6 @@ function addGlob(from, node, source) {
   }
 }
 
-function isLocaleResource(from, argument, source) {
-  return from === 'src/locales/i18n.ts' && ts.isTemplateExpression(argument)
-    && argument.head.text === './' && argument.templateSpans.length === 1
-    && argument.templateSpans[0].expression.getText(source) === 'locale'
-    && argument.templateSpans[0].literal.text === '/common.json'
-}
-
 function scanCall(from, node, source) {
   const expression = node.expression
   if (ts.isPropertyAccessExpression(expression) && expression.name.text === 'glob'
@@ -116,17 +120,7 @@ function scanCall(from, node, source) {
   const requireCall = ts.isIdentifier(expression) && expression.text === 'require'
   if ((expression.kind !== ts.SyntaxKind.ImportKeyword && !requireCall) || !argument || ts.isStringLiteralLike(argument))
     return
-  // This existing locale loader can only reach JSON resource leaves.
-  if (requireCall || !isLocaleResource(from, argument, source))
-    throw new Error(`unsupported dynamic module load: ${argument.getText(source)}`)
-  for (const to of expandPattern(from, './*/common.json')) {
-    extraEdges.push({
-      from,
-      to,
-      kind: 'locale-resource',
-      dependencyTypes: ['local', 'import'],
-    })
-  }
+  throw new Error(`unsupported dynamic module load: ${argument.getText(source)}`)
 }
 
 function scanScript(from, content) {
@@ -268,5 +262,5 @@ for (const file of adjacency.keys())
 
 for (const violation of new Set(violations))
   console.error(violation)
-console.warn(`Dependencies: ${nativeCount} native src edges (${edges.filter(edge => edge.dependencyTypes.includes('type-only')).length} type-only), ${extraEdges.filter(edge => edge.kind === 'glob').length} glob, ${extraEdges.filter(edge => edge.kind === 'auto-component').length} auto-component, ${extraEdges.filter(edge => edge.kind === 'locale-resource').length} locale resource; ${violations.length} violations.`)
+console.warn(`Dependencies: ${nativeCount} native src edges (${edges.filter(edge => edge.dependencyTypes.includes('type-only')).length} type-only), ${extraEdges.filter(edge => edge.kind === 'glob').length} glob, ${extraEdges.filter(edge => edge.kind === 'auto-component').length} auto-component; ${violations.length} violations.`)
 process.exitCode = violations.length ? 1 : 0
