@@ -322,6 +322,8 @@ export default defineConfig({
 - **动态字段**由组件注册表提供。注册表显式导入需要的组件和样式，schema 使用已注册的名称。
 - **消息与确认框**通过 `@/utils/message` 调用，由该模块统一引入对应样式。
 
+业务页面可以从 `@/composables` 导入 `useAppBreakpoint` 和 `useI18nHelper`。`switchLocale` 切换应用语言并保存偏好。`t` 遵循 Vue I18n 的组件作用域，组件可以用自己的语言资源覆盖同名全局文案。
+
 ### 环境变量
 
 创建 `.env.local` 文件（参考 `.env.example`）：

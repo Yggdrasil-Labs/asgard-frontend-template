@@ -7,7 +7,7 @@ export interface LanguageConfig {
 }
 
 // 支持的语言配置
-export const LANGUAGE_CONFIGS: LanguageConfig[] = [
+export const LANGUAGE_CONFIGS = [
   {
     code: 'zh-CN',
     name: 'Chinese (Simplified)',
@@ -20,27 +20,23 @@ export const LANGUAGE_CONFIGS: LanguageConfig[] = [
     nativeName: 'English',
     flag: '🇺🇸',
   },
-]
+] as const satisfies readonly LanguageConfig[]
 
-// 从配置生成类型
-export type Locale = typeof LANGUAGE_CONFIGS[number]['code']
+// 公开接口接收来自用户偏好的字符串，支持的语言代码由配置推导。
+export type Locale = LanguageConfig['code']
+export type SupportedLocale = typeof LANGUAGE_CONFIGS[number]['code']
 
 // 从配置生成支持的语言列表
 export const SUPPORTED_LOCALES: Locale[] = LANGUAGE_CONFIGS.map(config => config.code)
 
 // 默认语言
-export const DEFAULT_LOCALE: Locale = 'zh-CN'
+export const DEFAULT_LOCALE: SupportedLocale = 'zh-CN'
 
-// 语言显示名称映射
-const LANGUAGE_DISPLAY_NAMES: Record<Locale, string> = LANGUAGE_CONFIGS.reduce(
-  (acc, config) => {
-    acc[config.code as Locale] = config.nativeName
-    return acc
-  },
-  {} as Record<Locale, string>,
-)
+export function isSupportedLocale(locale: Locale): locale is SupportedLocale {
+  return LANGUAGE_CONFIGS.some(config => config.code === locale)
+}
 
 // 获取语言显示名称
-export function getLanguageDisplayName(locale: Locale): string {
-  return LANGUAGE_DISPLAY_NAMES[locale] || locale
+export function getLanguageDisplayName(locale: string): string {
+  return LANGUAGE_CONFIGS.find(config => config.code === locale)?.nativeName ?? locale
 }

@@ -1,31 +1,24 @@
+import type { SupportedLocale } from './config'
 import type { Locale } from './types'
 import { createI18n } from 'vue-i18n'
 import { STORAGE_KEYS } from '@/constants/storage'
 import { updateLanguageAttribute } from '@/utils/initApp'
-import { DEFAULT_LOCALE, LANGUAGE_CONFIGS, SUPPORTED_LOCALES } from './config'
+import { DEFAULT_LOCALE, isSupportedLocale, LANGUAGE_CONFIGS, SUPPORTED_LOCALES } from './config'
 
 // 重新导出配置，保持向后兼容
 /** @public */
 export { DEFAULT_LOCALE, SUPPORTED_LOCALES }
 
-// 语言包缓存
-const messageCache = new Map<Locale, any>()
+// 显式声明语言包入口，保留按需加载并让依赖检查识别每份资源。
+const localeLoaders = {
+  'zh-CN': () => import('./zh-CN/common.json'),
+  'en-US': () => import('./en-US/common.json'),
+} satisfies Record<SupportedLocale, () => Promise<unknown>>
 
 // 动态加载语言包
-async function loadLocaleMessages(locale: Locale) {
-  // 检查缓存
-  if (messageCache.has(locale)) {
-    return messageCache.get(locale)
-  }
-
+async function loadLocaleMessages(locale: SupportedLocale) {
   try {
-    // 使用动态导入加载 JSON 文件
-    const messages = await import(`./${locale}/common.json`)
-    const messageData = messages.default
-
-    // 缓存消息
-    messageCache.set(locale, messageData)
-    return messageData
+    return (await localeLoaders[locale]()).default
   }
   catch (error) {
     console.error(`Failed to load locale messages for ${locale}:`, error)
@@ -41,7 +34,7 @@ async function loadLocaleMessages(locale: Locale) {
 }
 
 // 获取浏览器语言偏好
-function getBrowserLocale(): Locale {
+function getBrowserLocale(): SupportedLocale {
   const browserLocale = navigator.language || navigator.languages?.[0]
 
   if (!browserLocale) {
@@ -52,7 +45,7 @@ function getBrowserLocale(): Locale {
   for (const config of LANGUAGE_CONFIGS) {
     const [langCode] = config.code.split('-')
     if (langCode && browserLocale.startsWith(langCode)) {
-      return config.code as Locale
+      return config.code
     }
   }
 
@@ -61,11 +54,11 @@ function getBrowserLocale(): Locale {
 }
 
 // 从本地存储获取语言设置
-function getStoredLocale(): Locale | null {
+function getStoredLocale(): SupportedLocale | null {
   try {
     const stored = localStorage.getItem(STORAGE_KEYS.LOCALE)
-    return stored && SUPPORTED_LOCALES.includes(stored as Locale)
-      ? (stored as Locale)
+    return stored && isSupportedLocale(stored)
+      ? stored
       : null
   }
   catch {
@@ -74,7 +67,7 @@ function getStoredLocale(): Locale | null {
 }
 
 // 获取初始语言
-function getInitialLocale(): Locale {
+function getInitialLocale(): SupportedLocale {
   return getStoredLocale() || getBrowserLocale()
 }
 
@@ -90,39 +83,62 @@ const i18n = createI18n({
   warnHtmlMessage: import.meta.env.DEV,
 })
 
-// 语言切换函数
-export async function setLocale(locale: Locale): Promise<void> {
-  if (SUPPORTED_LOCALES.includes(locale)) {
-    try {
-      // 动态加载语言包
-      const messages = await loadLocaleMessages(locale)
-      i18n.global.setLocaleMessage(locale, messages)
-      i18n.global.locale.value = locale
+// 连续切换时按待处理的语言计算下一项，只有最新请求可以提交结果。
+let pendingRequest: { locale: SupportedLocale } | undefined
 
-      // 保存到本地存储
-      localStorage.setItem(STORAGE_KEYS.LOCALE, locale)
-
-      // 更新 HTML lang 属性
-      updateLanguageAttribute(locale)
-    }
-    catch (error) {
-      console.error('Failed to load locale messages:', error)
-    }
-  }
+export function getCurrentLocale(): Locale {
+  return i18n.global.locale.value
 }
 
-// 获取当前语言
-export function getCurrentLocale(): Locale {
-  return i18n.global.locale.value as Locale
+export function updateLocale(select: (locale: Locale) => Locale): Promise<boolean> {
+  return applyLocale(select(pendingRequest?.locale ?? getCurrentLocale()))
+}
+
+/** 供模板消费者切换语言。语言生效后可读取全局语言状态。 */
+export async function setLocale(locale: Locale): Promise<void> {
+  await applyLocale(locale)
+}
+
+/** 返回本次请求是否切换了全局语言，供页头决定是否发出事件。 */
+export async function applyLocale(locale: Locale): Promise<boolean> {
+  if (!isSupportedLocale(locale))
+    return false
+
+  const request = { locale }
+  pendingRequest = request
+  try {
+    const messages = await loadLocaleMessages(locale)
+    if (request !== pendingRequest)
+      return false
+
+    const changed = i18n.global.locale.value !== locale
+    i18n.global.setLocaleMessage(locale, messages)
+    i18n.global.locale.value = locale
+    // 存储不可用时，当前页面的 HTML lang 仍需与已生效的语言同步。
+    updateLanguageAttribute(locale)
+
+    try {
+      localStorage.setItem(STORAGE_KEYS.LOCALE, locale)
+    }
+    catch (error) {
+      console.error('保存语言偏好失败:', error)
+    }
+    return changed
+  }
+  finally {
+    if (request === pendingRequest)
+      pendingRequest = undefined
+  }
 }
 
 // 预加载其他语言包
 async function preloadLocales() {
-  const otherLocales = SUPPORTED_LOCALES.filter(locale => locale !== getInitialLocale())
+  const initialLocale = getInitialLocale()
+  const otherLocales = LANGUAGE_CONFIGS.filter(config => config.code !== initialLocale)
 
   // 并行预加载其他语言包
   Promise.all(
-    otherLocales.map(locale => loadLocaleMessages(locale)),
+    otherLocales.map(config => loadLocaleMessages(config.code)),
   ).catch((error) => {
     console.warn('Failed to preload some locales:', error)
   })

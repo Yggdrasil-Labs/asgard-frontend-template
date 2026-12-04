@@ -18,6 +18,7 @@
 | api-contract-r | [需求](api-contract-r/spec.md) · [设计](api-contract-r/design.md) · [计划](api-contract-r/plan.md) | 拦截器按 `R` 判定；类型重写；分页与字段级校验错误；编辑回传 `version`；领域错误码交互；后端来源明确的契约样例驱动测试 | Midgard error-contract-r、data-consistency（本地已实现） | 已实现，本地全量门禁通过；真实 HTTP 待验收 |
 | release-hardening | [实施计划](release-hardening/plan.md) | 精简发布来源校验、固定候选门禁、单 ZIP 发布及 Docker 公开配置 | 无 | 已本地提交 2566688；本地门禁、构建及复审通过；12 月 2 日本地发布审计通过，Docker/远端演练待验证 |
 | docs-consistency | [维护计划](docs-consistency/plan.md) | 按当前实现核对入口、组件使用说明与版本状态，修复失效引用 | 无 | 已完成（文档范围；验证见下文） |
+| frontend-simplification | [实施计划](frontend-simplification/plan.md) | 统一应用内环境配置与语言状态，共用构建和测试配置，保留模板扩展入口 | local-quality-system | 已本地实现，完整门禁、生产构建及浏览器语言切换与刷新验证通过 |
 
 推荐顺序：governance-alignment 与 local-quality-system 先行（与后端并行），使 api-contract-r 的新代码从一开始即受门禁约束；release-hardening 可随时插入。
 

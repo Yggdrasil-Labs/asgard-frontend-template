@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { Locale } from '@locales/types'
+import { getLanguageDisplayName, SUPPORTED_LOCALES } from '@locales/config'
+import { applyLocale } from '@locales/i18n'
 import AppIcon from '@/components/icon/AppIcon.vue'
-import { useI18nHelper } from '@/composables/useI18n'
 
 interface Props {
   brand?: string
@@ -24,19 +25,11 @@ const emit = defineEmits<{
   toggleNav: []
 }>()
 
-const {
-  currentLocale,
-  getLocaleDisplayName,
-  supportedLocales,
-  switchLocale,
-} = useI18nHelper()
+const { locale } = useI18n({ useScope: 'global' })
 
-function handleLanguageChange(locale: Locale) {
-  if (locale === currentLocale.value)
-    return
-
-  switchLocale(locale)
-  emit('localeChange', locale)
+async function handleLanguageChange(nextLocale: Locale) {
+  if (await applyLocale(nextLocale))
+    emit('localeChange', nextLocale)
 }
 
 function handleToggleNav() {
@@ -95,18 +88,18 @@ const brandInitial = computed(() => {
 
       <el-dropdown trigger="click" @command="handleLanguageChange">
         <el-button type="primary" link class="app-header__locale-trigger">
-          {{ getLocaleDisplayName(currentLocale) }}
+          {{ getLanguageDisplayName(locale) }}
           <span class="app-header__arrow">▼</span>
         </el-button>
 
         <template #dropdown>
           <el-dropdown-menu>
             <el-dropdown-item
-              v-for="locale in supportedLocales"
-              :key="locale"
-              :command="locale"
+              v-for="option in SUPPORTED_LOCALES"
+              :key="option"
+              :command="option"
             >
-              {{ getLocaleDisplayName(locale) }}
+              {{ getLanguageDisplayName(option) }}
             </el-dropdown-item>
           </el-dropdown-menu>
         </template>

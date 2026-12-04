@@ -7,8 +7,7 @@ import extractTSConfig from 'dependency-cruiser/config-utl/extract-ts-config'
 import ts from 'typescript'
 import config from '../.dependency-cruiser.cjs'
 
-// Keep this local adapter aligned with Components({ dirs: ['src/components'] })
-// in vite.config.ts. External resolvers/auto-imports only add package edges.
+// 与 vite.shared.ts 的生产组件扫描范围保持一致。外部解析器和自动导入只增加包依赖。
 registerTS(() => ts)
 const slash = value => value.replaceAll('\\', '/')
 const pascalCase = value => value.replace(/-(\w)/g, (_, letter) => letter.toUpperCase()).replace(/^./, letter => letter.toUpperCase())
@@ -110,13 +109,6 @@ function addGlob(from, node, source) {
   }
 }
 
-function isLocaleResource(from, argument, source) {
-  return from === 'src/locales/i18n.ts' && ts.isTemplateExpression(argument)
-    && argument.head.text === './' && argument.templateSpans.length === 1
-    && argument.templateSpans[0].expression.getText(source) === 'locale'
-    && argument.templateSpans[0].literal.text === '/common.json'
-}
-
 function scanCall(from, node, source) {
   const expression = node.expression
   if (ts.isPropertyAccessExpression(expression) && expression.name.text === 'glob'
@@ -128,17 +120,7 @@ function scanCall(from, node, source) {
   const requireCall = ts.isIdentifier(expression) && expression.text === 'require'
   if ((expression.kind !== ts.SyntaxKind.ImportKeyword && !requireCall) || !argument || ts.isStringLiteralLike(argument))
     return
-  // This existing locale loader can only reach JSON resource leaves.
-  if (requireCall || !isLocaleResource(from, argument, source))
-    throw new Error(`unsupported dynamic module load: ${argument.getText(source)}`)
-  for (const to of expandPattern(from, './*/common.json')) {
-    extraEdges.push({
-      from,
-      to,
-      kind: 'locale-resource',
-      dependencyTypes: ['local', 'import'],
-    })
-  }
+  throw new Error(`unsupported dynamic module load: ${argument.getText(source)}`)
 }
 
 function scanScript(from, content) {
@@ -280,5 +262,5 @@ for (const file of adjacency.keys())
 
 for (const violation of new Set(violations))
   console.error(violation)
-console.warn(`Dependencies: ${nativeCount} native src edges (${edges.filter(edge => edge.dependencyTypes.includes('type-only')).length} type-only), ${extraEdges.filter(edge => edge.kind === 'glob').length} glob, ${extraEdges.filter(edge => edge.kind === 'auto-component').length} auto-component, ${extraEdges.filter(edge => edge.kind === 'locale-resource').length} locale resource; ${violations.length} violations.`)
+console.warn(`Dependencies: ${nativeCount} native src edges (${edges.filter(edge => edge.dependencyTypes.includes('type-only')).length} type-only), ${extraEdges.filter(edge => edge.kind === 'glob').length} glob, ${extraEdges.filter(edge => edge.kind === 'auto-component').length} auto-component; ${violations.length} violations.`)
 process.exitCode = violations.length ? 1 : 0
