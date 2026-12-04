@@ -89,11 +89,6 @@ const API_BASE_URL = resolveEnvVar(
   envDefaults.API_BASE_URL,
 )
 
-// 环境判断（PROD / DEV 决定代码行为，直接使用 Vite 提供的值）
-export const isDev = import.meta.env.DEV
-export const isProd = import.meta.env.PROD
-export const isTest = import.meta.env.MODE === 'test'
-
 // 环境配置对象
 export const env = {
   MODE,
@@ -101,19 +96,22 @@ export const env = {
   APP_NAME,
   APP_VERSION,
   API_BASE_URL,
-  isDev,
-  isProd,
-  isTest,
+  // DEV / PROD 由 Vite 决定，测试环境由构建模式识别。
+  isDev: import.meta.env.DEV,
+  isProd: import.meta.env.PROD,
+  isTest: MODE === 'test',
 } as const
 
-// 向后兼容的导出
+// 向后兼容的导出，模板消费者可以沿用原来的导入方式。
 export const {
   MODE: mode,
   APP_ENV: appEnv,
   APP_NAME: appName,
   APP_VERSION: appVersion,
   API_BASE_URL: apiBaseUrl,
+  isDev,
+  isProd,
+  isTest,
 } = env
 
-// 默认导出
 export default env

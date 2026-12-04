@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { SemanticIconName } from '@components/icon/icon.types'
-import env from '@/config/env'
+import { env } from '@/config/env'
 import { showSuccess } from '@/utils/message'
 
 const { width, height } = useWindowSize()
