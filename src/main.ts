@@ -1,19 +1,28 @@
-import i18n from '@locales/i18n'
+import i18n, { getCurrentLocale, initI18n } from '@locales/i18n'
 import App from '@/App.vue'
+import StartupError from '@/app/shell/StartupError.vue'
 import router from '@/router'
 import { createAppPinia } from '@/stores/pinia'
-import { initAppSettings } from '@/utils/initApp'
+import { initAppSettings, updateLanguageAttribute } from '@/utils/initApp'
 import '@scss/main.scss'
 
-// 初始化应用设置
-initAppSettings()
+async function bootstrap() {
+  // 初始化应用设置
+  initAppSettings()
 
-const app = createApp(App)
+  if (!(await initI18n())) {
+    const locale = getCurrentLocale()
+    updateLanguageAttribute(locale)
+    createApp(StartupError, { locale }).mount('#app')
+    return
+  }
 
-// 创建并注册 Pinia
-const pinia = createAppPinia()
-app.use(pinia)
+  const app = createApp(App)
+  app.use(createAppPinia())
+  app.use(router)
+  app.use(i18n)
 
-app.use(router)
-app.use(i18n)
-app.mount('#app')
+  app.mount('#app')
+}
+
+void bootstrap()

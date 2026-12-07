@@ -1,6 +1,7 @@
 import vue from '@vitejs/plugin-vue'
 import Icons from 'unplugin-icons/vite'
 import { defineConfig } from 'vitest/config'
+import pkg from './package.json' with { type: 'json' }
 import { aliases, createAutoImportPlugins, scssAdditionalData } from './vite.shared.ts'
 
 export default defineConfig({
@@ -18,19 +19,19 @@ export default defineConfig({
         inline: ['element-plus', 'async-validator'],
       },
     },
-    // 本仓库运行单元测试，端到端测试由 bifrost-e2e 维护。
-    include: ['tests/unit/**/*.spec.ts'],
+    // 单元测试靠近所属模块，真实模块协作由集成测试保护；端到端测试由 bifrost-e2e 维护。
+    include: ['src/**/__tests__/**/*.spec.ts', 'tests/integration/**/*.spec.ts'],
     exclude: ['**/node_modules/**', '**/dist/**', '**/.{git,cache,output,temp}/**'],
     setupFiles: ['tests/setup/vitest-setup.ts'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],
       include: ['src/**/*.{ts,tsx,vue}'],
-      exclude: ['src/**/*.d.ts'],
+      exclude: ['src/**/*.d.ts', 'src/**/__tests__/**'],
       thresholds: {
-        lines: 31,
-        branches: 28,
-        functions: 24,
+        lines: 60,
+        branches: 55,
+        functions: 55,
       },
     },
   },
@@ -45,6 +46,6 @@ export default defineConfig({
     alias: aliases,
   },
   define: {
-    __APP_VERSION__: JSON.stringify('1.0.0'),
+    __APP_VERSION__: JSON.stringify(pkg.version),
   },
 })

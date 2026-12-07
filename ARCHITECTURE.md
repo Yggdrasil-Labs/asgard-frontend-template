@@ -27,7 +27,7 @@ flowchart LR
   Pages --> Components
 ```
 
-箭头表示依赖方向；路由注册通过 glob 加载页面。精确文件边界及允许的类型依赖由 `.dependency-cruiser.cjs` 与 `scripts/check-dependencies.mjs` 校验。见[依赖方向 RFC](docs/design-docs/route-and-shell-architecture.md#rfc-修订依赖方向)。
+箭头表示依赖方向；路由注册通过 glob 加载页面。精确文件边界及允许的类型依赖由 `config/quality/.dependency-cruiser.cjs` 与 `scripts/check-dependencies.mjs` 校验。见[依赖方向 RFC](docs/design-docs/route-and-shell-architecture.md#rfc-修订依赖方向)。
 
 **依赖规则：**
 
@@ -220,16 +220,16 @@ Customer 是通过 `src/api/modules/customer.ts` 消费 Midgard 的 CRUD 示例�
 
 - `eslint.config.js`
 - `vitest.config.ts`
-- `tests/unit/**`
+- `src/**/__tests__/` 与 `tests/integration/`
 - `scripts/check-dependencies.mjs`
 - `package.json` 中的 `check` / `check:full`
 - `.github/workflows/ci.yml`
 
 质量模型：
 
-- 单元测试保护路由协议、shell store、共享工具与组件逻辑
+- 单元测试保护模块行为，集成测试覆盖组件协作、路由与页面联动及 API 契约
 - E2E 测试已迁移至独立仓库 `bifrost-e2e`
-- `check:full` 覆盖静态检查、依赖分层与循环、单元测试覆盖率和生成声明漂移
+- `check:full` 覆盖静态检查、依赖分层与循环、Vitest 覆盖率和生成声明漂移
 - CI 使用同一门禁，再执行构建与 high/critical 审计；命令和例外见 [README](README.md#代码质量)
 
 ## 事实来源优先级

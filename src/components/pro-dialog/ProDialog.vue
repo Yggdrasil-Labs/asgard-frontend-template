@@ -65,22 +65,22 @@ const dialogSlotProps = computed<ProDialogSlotProps>(() => ({
 
 let closeRequestToken = 0
 let hasDocumentListeners = false
+let escapeEvent: KeyboardEvent | undefined
 
 function syncDocumentListeners(visible: boolean) {
   if (typeof document === 'undefined')
     return
 
   if (visible && !hasDocumentListeners) {
-    document.addEventListener('click', handleDocumentClick, true)
     document.addEventListener('keydown', handleDocumentKeydown, true)
     hasDocumentListeners = true
     return
   }
 
   if (!visible && hasDocumentListeners) {
-    document.removeEventListener('click', handleDocumentClick, true)
     document.removeEventListener('keydown', handleDocumentKeydown, true)
     hasDocumentListeners = false
+    escapeEvent = undefined
   }
 }
 
@@ -98,7 +98,7 @@ async function attemptClose(
   reason: ProDialogCloseReason,
   options: { emitCancel?: boolean } = {},
 ) {
-  if (!canCloseByReason(reason, props))
+  if (!props.modelValue || !canCloseByReason(reason, props))
     return
 
   const token = ++closeRequestToken
@@ -107,7 +107,7 @@ async function attemptClose(
   const context: ProDialogBeforeCloseContext = {
     reason,
     close: () => {
-      if (token !== closeRequestToken || committed)
+      if (token !== closeRequestToken || committed || !props.modelValue)
         return
       committed = true
       finalizeClose(options)
@@ -115,7 +115,15 @@ async function attemptClose(
   }
 
   if (props.beforeClose) {
-    const result = await props.beforeClose(reason, context)
+    let result: boolean
+    try {
+      result = await props.beforeClose(reason, context)
+    }
+    catch {
+      if (token === closeRequestToken)
+        closeRequestToken += 1
+      return
+    }
     if (token !== closeRequestToken || committed)
       return
     if (result === false)
@@ -125,7 +133,7 @@ async function attemptClose(
   if (token !== closeRequestToken || committed)
     return
 
-  finalizeClose(options)
+  context.close()
 }
 
 function handleClose() {
@@ -146,37 +154,31 @@ function handleConfirm() {
     void attemptClose('programmatic')
 }
 
-function handleDocumentClick(event: MouseEvent) {
-  if (!props.modelValue)
-    return
-
-  const target = event.target
-  if (!(target instanceof HTMLElement))
-    return
-
-  if (target.closest('.el-dialog'))
-    return
-
-  if (target.closest('.el-overlay'))
-    void attemptClose('mask')
+function handleNativeClose() {
+  // 事件分派期间的微任务不会结束分派，分派后的同轮点击则应恢复为遮罩来源。
+  const isEscapeDispatch = escapeEvent && escapeEvent.eventPhase !== Event.NONE
+  void attemptClose(isEscapeDispatch ? 'esc' : 'mask')
 }
 
 function handleDocumentKeydown(event: KeyboardEvent) {
-  if (!props.modelValue || event.key !== 'Escape')
+  if (event.key !== 'Escape' && event.code !== 'Escape')
     return
 
-  void attemptClose('esc')
+  // 只记录本次事件的来源；是否允许当前弹层关闭仍由 ElDialog 的焦点栈判断。
+  escapeEvent = event
 }
 
 watch(
   () => props.modelValue,
   (visible) => {
+    closeRequestToken += 1
     syncDocumentListeners(visible)
   },
-  { immediate: true },
+  { immediate: true, flush: 'sync' },
 )
 
 onBeforeUnmount(() => {
+  closeRequestToken += 1
   syncDocumentListeners(false)
 })
 
@@ -207,8 +209,9 @@ defineExpose<ProDialogExpose>({
     :show-close="false"
     :center="placement === 'center'"
     :destroy-on-close="destroyOnClose"
-    :close-on-click-modal="false"
-    :close-on-press-escape="false"
+    :close-on-click-modal="maskClosable"
+    :close-on-press-escape="escClosable"
+    :before-close="handleNativeClose"
     :body-class="bodyClass"
     @open="emit('open')"
     @opened="emit('opened')"

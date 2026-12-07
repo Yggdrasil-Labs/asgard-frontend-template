@@ -4,6 +4,39 @@ import { env } from '@/config/env'
 import { ApiError } from './error'
 import { normalizeResponse } from './normalize'
 
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /** GET 请求是否允许命中缓存；设为 true 时不追加 _t 时间戳。 */
+    cache?: boolean
+  }
+}
+
+function appendCacheBuster(config: InternalAxiosRequestConfig): void {
+  if (config.method?.toLowerCase() !== 'get' || config.cache === true)
+    return
+
+  const timestamp = Date.now()
+  if (config.params instanceof URLSearchParams) {
+    if (config.params.has('_t'))
+      return
+
+    const nextParams = new URLSearchParams(config.params)
+    nextParams.set('_t', String(timestamp))
+    config.params = nextParams
+    return
+  }
+
+  const existing = config.params && typeof config.params === 'object'
+    ? config.params as Record<string, unknown>
+    : {}
+  if (!('_t' in existing)) {
+    config.params = {
+      ...existing,
+      _t: timestamp,
+    }
+  }
+}
+
 const request: AxiosInstance = axios.create({
   baseURL: env.API_BASE_URL,
   timeout: 10000,
@@ -11,12 +44,7 @@ const request: AxiosInstance = axios.create({
 })
 
 request.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  if (config.method === 'get') {
-    config.params = {
-      ...config.params,
-      _t: Date.now(),
-    }
-  }
+  appendCacheBuster(config)
   return config
 })
 

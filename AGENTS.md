@@ -52,10 +52,15 @@
 ```bash
 pnpm install
 pnpm check           # 日常修复 + 独立类型检查
+pnpm check:commit    # 暂存文件检查，由 pre-commit 调用
+pnpm check:push      # 类型、结构、单元与集成测试，由 pre-push 调用
+pnpm check:structure # 重复代码、依赖分层与未使用代码检查
 pnpm check:full      # 完整只读质量门禁
 pnpm types:generate  # 生成受控类型声明
 pnpm lint            # ESLint
 pnpm type-check      # vue-tsc
-pnpm test            # Vitest 单元测试
+pnpm test            # Vitest 单元与集成测试
 # E2E 测试已迁移到独立仓库 bifrost-e2e
 ```
+
+单元测试放在所属模块的 `__tests__/`，集成测试放在 `tests/integration/`，共享工具放在 `tests/support/`。

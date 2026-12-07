@@ -162,25 +162,38 @@ function emitSelectionFromTable(selection: Record<string, unknown>[]) {
 }
 
 async function syncTableSelectionFromProps() {
-  if (!props.selection.enabled || !tableRef.value)
+  if (syncingSelection || !props.selection.enabled || !tableRef.value)
     return
   syncingSelection = true
-  await nextTick()
-  tableRef.value.clearSelection()
-  for (const row of props.data) {
-    const key = resolveRowKey(row)
-    if (rowKeySelected(key))
-      tableRef.value.toggleRowSelection(row, true)
+  try {
+    await nextTick()
+    const table = tableRef.value
+    if (!props.selection.enabled || !table)
+      return
+
+    table.clearSelection()
+    for (const row of props.data) {
+      if (rowKeySelected(resolveRowKey(row)))
+        table.toggleRowSelection(row, true)
+    }
+    if (!props.reserveSelection) {
+      const pageKeys = new Set(props.data.map(resolveRowKey))
+      const selectedRowKeys = props.selection.selectedRowKeys.filter(key => pageKeys.has(String(key)))
+      if (selectedRowKeys.length !== props.selection.selectedRowKeys.length)
+        emit('update:selection', { enabled: true, selectedRowKeys })
+    }
   }
-  await nextTick()
-  syncingSelection = false
+  finally {
+    syncingSelection = false
+  }
 }
 
 watch(
   () => [
-    props.data,
+    props.data.slice(),
     props.selection.enabled,
-    props.selection.selectedRowKeys.map(key => String(key)).join('|'),
+    props.selection.selectedRowKeys.slice(),
+    props.reserveSelection,
   ] as const,
   () => {
     void syncTableSelectionFromProps()
@@ -191,21 +204,30 @@ onMounted(() => {
   void syncTableSelectionFromProps()
 })
 
+// 等表格注册实际列后再同步，列重建时会得到新的列实例。
+const registeredSortColumn = computed(() => tableRef.value?.columns.find(
+  column => column.sortable && column.property === props.sort?.field,
+))
+
 watch(
-  () => [props.sort?.field ?? null, props.sort?.order ?? null] as const,
-  async ([field, order]) => {
-    await nextTick()
-    if (!tableRef.value)
+  [
+    registeredSortColumn,
+    () => props.sort?.field,
+    () => props.sort?.order,
+  ],
+  ([column, field, order]) => {
+    const table = tableRef.value
+    if (!table)
       return
-    if (!field || !order) {
-      tableRef.value.clearSort()
+    if (!column || !field || !order) {
+      table.clearSort()
       return
     }
-    tableRef.value.sort(field, order === 'asc'
+    table.sort(field, order === 'asc'
       ? 'ascending'
       : 'descending')
   },
-  { immediate: true },
+  { flush: 'post' },
 )
 
 function onSortChange(payload: { prop: string | null, order: string | null }) {
@@ -215,10 +237,12 @@ function onSortChange(payload: { prop: string | null, order: string | null }) {
       : payload.order === 'descending'
         ? 'desc'
         : null
-  emit('update:sort', {
-    field: order ? payload.prop : null,
-    order,
-  })
+  const field = order ? payload.prop : null
+  // 表头同步调用 sort() 也会触发 sort-change，避免把父组件的状态再次发回。
+  if (field === props.sort.field && order === props.sort.order)
+    return
+
+  emit('update:sort', { field, order })
 }
 
 function onPageChange(page: number) {

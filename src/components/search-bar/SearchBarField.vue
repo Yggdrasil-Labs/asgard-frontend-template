@@ -1,10 +1,7 @@
 <script setup lang="ts">
 import type { FormFieldOption, ProFormContext } from '@/types/pro-form'
 import type { SearchFieldSchema } from '@/types/search-bar'
-import {
-  resolveSearchFieldOptions,
-  shouldResetDependentFieldValue,
-} from './search-bar-field.utils'
+import { resolveSearchFieldOptions } from './search-bar-field.utils'
 import { getSearchFieldComponent } from './search-bar-registry'
 
 defineOptions({ name: 'SearchBarField' })
@@ -72,21 +69,15 @@ function optionValue(opt: FormFieldOption): string | number | boolean {
   return opt.value as string | number | boolean
 }
 
-function resetFieldValue() {
-  emit('update:modelValue', {
-    ...props.modelValue,
-    [fieldKey.value]: props.schema.meta.defaultValue,
-  })
-}
-
 async function loadOptions() {
+  const currentToken = ++loadToken
   const runtimeOptions = props.schema.runtime?.options
   if (typeof runtimeOptions !== 'function') {
     dynamicOptions.value = staticOptions.value
+    optionsLoading.value = false
     return
   }
 
-  const currentToken = ++loadToken
   optionsLoading.value = true
 
   try {
@@ -96,6 +87,12 @@ async function loadOptions() {
       return
     dynamicOptions.value = resolveSearchFieldOptions(result, staticOptions.value)
   }
+  catch (error) {
+    if (currentToken === loadToken) {
+      dynamicOptions.value = staticOptions.value
+      console.warn(`[SearchBar] 字段 ${fieldKey.value} 选项加载失败`, error)
+    }
+  }
   finally {
     if (currentToken === loadToken)
       optionsLoading.value = false
@@ -103,17 +100,21 @@ async function loadOptions() {
 }
 
 watch(
-  () => [dependencySignature.value, staticOptions.value] as const,
-  (nextValue, previousValue) => {
-    const nextDependencySignature = nextValue[0]
-    const previousDependencySignature = previousValue?.[0]
-
-    if (shouldResetDependentFieldValue(fieldValue.value, previousDependencySignature, nextDependencySignature))
-      resetFieldValue()
+  () => [
+    dependencySignature.value,
+    staticOptions.value,
+    props.schema.runtime?.options,
+    props.context,
+  ] as const,
+  () => {
     void loadOptions()
   },
-  { immediate: true },
+  { immediate: true, deep: true },
 )
+
+onBeforeUnmount(() => {
+  loadToken++
+})
 </script>
 
 <template>

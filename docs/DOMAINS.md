@@ -33,7 +33,7 @@ flowchart LR
   Pages --> API["API 消费"]
 ```
 
-箭头表示依赖方向；精确文件边界由 `.dependency-cruiser.cjs` 与补充分析脚本维护。见[依赖方向 RFC](design-docs/route-and-shell-architecture.md#rfc-修订依赖方向)。
+箭头表示依赖方向；精确文件边界由 `config/quality/.dependency-cruiser.cjs` 与补充分析脚本维护。见[依赖方向 RFC](design-docs/route-and-shell-architecture.md#rfc-修订依赖方向)。
 
 ## 领域通信规则
 

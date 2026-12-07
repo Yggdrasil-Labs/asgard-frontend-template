@@ -16,6 +16,7 @@ export function createAutoImportPlugins(options: { declarations: boolean, elemen
       ],
       ...(options.productionComponents && {
         dirs: ['src/components'],
+        globsExclude: ['src/components/**/__tests__/**'],
         include: [/\.vue$/, /\.vue\?vue/],
         exclude: [/[\\/]node_modules[\\/]/, /[\\/]\.git[\\/]/, /[\\/]\.nuxt[\\/]/],
       }),

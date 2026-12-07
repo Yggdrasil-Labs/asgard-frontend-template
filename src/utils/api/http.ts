@@ -8,7 +8,7 @@ type BufferConfig = AxiosRequestConfig & { responseType: 'arraybuffer' }
 type JsonResponse<T> = Promise<AxiosResponse<R<T>>>
 type BlobResponse = Promise<AxiosResponse<Blob>>
 type BufferResponse = Promise<AxiosResponse<ArrayBuffer>>
-type Query = Record<string, unknown>
+type Query = Record<string, unknown> | URLSearchParams
 type ResponsePromises = readonly Promise<AxiosResponse<unknown>>[]
 
 class Http {

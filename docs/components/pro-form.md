@@ -128,12 +128,14 @@ const schema: FormFieldSchema[] = [
 
 `custom-render` 与上述字段类插槽使用**相同**作用域对象。一旦在 `<ProForm>` 上声明该插槽，每个字段都会进入此分支（不再渲染注册表组件），请在插槽内按 `field` 或 `schema.ui.slot` 等约定区分自定义与默认表现。
 
+字段只读时，Input、InputNumber、DatePicker 使用原生 `readonly`；Select、Switch、Checkbox、CheckboxGroup 通过 `disabled` 阻止交互。插槽仍分别接收原有 `disabled` 与 `readonly` 状态，调用方据此呈现控件；`on-update` 在任一状态为 true 时忽略更新。
+
 ---
 
 ## 行为说明（实现细节）
 
 - 根节点为 Element Plus `ElForm`，`validate-on-rule-change` 固定为 `false`，避免规则对象引用变化导致整表反复校验。
-- 依赖字段（`runtime.dependencies`）变化时，会对 `revalidateOnDependencyChange !== false` 的字段调用 `validateField`，用于刷新依赖型校验的展示；**不会**把 Promise 错误向外抛出。
+- 依赖字段（`runtime.dependencies`）变化时，会对 `revalidateOnDependencyChange !== false` 的字段调用 `validateField`，用于刷新依赖型校验的展示；**不会**把 Promise 错误向外抛出。依赖按 model 的精确 key 匹配，支持模型替换、字段赋值和普通对象/数组内的原地修改。
 - `resetFields()` 执行期间会跳过上述依赖重校验，避免与 `clearValidate` 打架产生闪烁错误。
 - 校验失败时会展开含有错误字段的折叠分组，短暂延迟后再 `scrollToField` 到第一个错误字段，以保证折叠动画结束后的可见性。
 
@@ -272,7 +274,7 @@ interface FormFieldSchema {
 ## 默认值与初始值
 
 - 若 model 中缺少某字段且 schema 中该字段有 `meta.defaultValue`，ProForm 会在初始化时合并进 model 并触发一次 `update:modelValue`。
-- `resetFields()` 会恢复到「首次合并默认值后的快照」状态，不会随后续对 `modelValue` 的修改而改变。
+- `resetFields()` 会恢复到「首次合并默认值后的快照」状态。普通对象、数组和日期会独立复制；原地编辑及上次重置后继续编辑均不会改变后续重置结果。
 
 ---
 

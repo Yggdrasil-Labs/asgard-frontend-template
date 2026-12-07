@@ -80,36 +80,22 @@ function buildRuleValidator(
   getValues: FormValuesGetter,
   context: ProFormContext,
 ): ElFormRule['validator'] {
-  return async (_rule, value, callback) => {
-    const formValues = getValues()
-
-    let enabled = true
-    try {
-      enabled = resolveWhen(rule.when, formValues, context)
-    }
-    catch (e) {
-      callback(e instanceof Error
-        ? e
-        : new Error(String(e)))
-      return
-    }
-
-    if (!enabled) {
-      callback()
-      return
-    }
-
-    try {
+  return (_rule, value, callback) => {
+    const validate = async () => {
+      const formValues = getValues()
+      if (!resolveWhen(rule.when, formValues, context))
+        return
       const ok = await runValidator(rule.validator, value, formValues, context)
-      if (ok)
-        callback()
-      else callback(new Error(rule.message))
+      if (!ok)
+        throw new Error(rule.message)
     }
-    catch (e) {
-      callback(e instanceof Error
-        ? e
-        : new Error(String(e)))
-    }
+    // 只通过 callback 完成，避免 async-validator 再消费返回的 Promise 而重复推进规则。
+    void validate().then(
+      () => callback(),
+      error => callback(error instanceof Error
+        ? error
+        : new Error(String(error))),
+    )
   }
 }
 

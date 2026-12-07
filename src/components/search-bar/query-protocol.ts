@@ -1,3 +1,5 @@
+export const SEARCH_CLEARED_QUERY_KEY = '__searchBarCleared'
+
 export function buildRouteQueryKey(routeKey: string, field: string) {
   return routeKey
     ? `${routeKey}.${field}`

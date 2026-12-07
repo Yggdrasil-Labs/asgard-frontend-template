@@ -17,10 +17,10 @@ updated: 2026-11-27
 ## 主要机制
 
 - `pnpm check`：日常 ESLint 修复与独立类型检查。
-- `pnpm check:full` 依次检查 lint、类型、Vue/SCSS 样式、重复代码、依赖分层与循环、未使用代码、单元测试覆盖率和受控声明漂移。任一子项失败时，门禁返回非零退出码。
-- `pnpm test:coverage`：保护路由、store、工具函数与组件不变量；行/分支/函数初始门槛为 31/28/24，后续只升不降。覆盖率不能替代场景断言。
+- `pnpm check:full` 依次检查 lint、类型、Vue/SCSS 样式、重复代码、依赖分层与循环、未使用代码、Vitest 覆盖率和受控声明漂移。覆盖率由单元与集成测试共同生成。任一子项失败时，门禁返回非零退出码。
+- `pnpm test --coverage`：保护路由、store、工具函数与组件不变量；行/分支/函数初始门槛为 31/28/24，后续只升不降。覆盖率不能替代场景断言。
 - `pnpm types:generate` / `pnpm types:check`：按生产配置刷新/核验受控声明；干净检出无需先构建即可进行类型检查。
-- pre-commit / commit-msg：分别执行暂存文件检查与提交信息检查。
+- `pre-commit` 通过 `pnpm check:commit` 检查暂存文件，`commit-msg` 检查提交信息，`pre-push` 通过 `pnpm check:push` 检查当前工作区的类型、结构、单元和集成测试。
 - GitHub Actions CI：使用相同 check:full，再执行生产构建和 high/critical 依赖审计。当前本地结果不等同远端运行通过。
 - 浏览器/E2E：由独立 Bifrost 工程维护；本地静态规则与单元测试不证明实际浏览器交互或真实 HTTP 已验收。
 

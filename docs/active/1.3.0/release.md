@@ -19,6 +19,10 @@
 | release-hardening | [实施计划](release-hardening/plan.md) | 精简发布来源校验、固定候选门禁、单 ZIP 发布及 Docker 公开配置 | 无 | 已本地提交 2566688；本地门禁、构建及复审通过；12 月 2 日本地发布审计通过，Docker/远端演练待验证 |
 | docs-consistency | [维护计划](docs-consistency/plan.md) | 按当前实现核对入口、组件使用说明与版本状态，修复失效引用 | 无 | 已完成（文档范围；验证见下文） |
 | frontend-simplification | [实施计划](frontend-simplification/plan.md) | 统一应用内环境配置与语言状态，共用构建和测试配置，保留模板扩展入口 | local-quality-system | 已本地实现，完整门禁、生产构建及浏览器语言切换与刷新验证通过 |
+| pro-component-stability | [实施计划](pro-component-stability/plan.md) | 修复表单校验和重置、筛选联动与恢复、弹层关闭、表格选择与排序 | 无 | 已本地实现，284 项测试、完整质量门禁、生产构建及五个示例页浏览器验证通过 |
+| quality-check-entrypoints | [实施计划](quality-check-entrypoints/plan.md) | 精简命令并按日常、提交、推送和 CI 编排检查 | local-quality-system | 已本地实现，日常检查、提交与推送钩子、全量门禁和生产构建验证通过 |
+| test-layout | [实施计划](test-layout/plan.md) | 单元测试随模块放置，集中维护集成测试和共享资源 | local-quality-system | 已本地实现，40 个文件、284 个用例通过，逐文件覆盖结果一致，完整门禁和生产构建通过 |
+| quality-and-runtime-hardening | [实施计划](quality-and-runtime-hardening/plan.md) | 修复首屏 i18n 竞态与 fallback 注册、新增 404 与多语言标题联动、加固 GET 参数与 Nginx 安全头、优化拆包与类型/覆盖率门禁 | local-quality-system | 已本地实现，43 个测试文件、326 项用例、完整质量门禁与生产构建通过 |
 
 推荐顺序：governance-alignment 与 local-quality-system 先行（与后端并行），使 api-contract-r 的新代码从一开始即受门禁约束；release-hardening 可随时插入。
 
@@ -36,12 +40,12 @@
 
 - 工具：`eslint-plugin-sonarjs`（叠加 antfu 预设，对应 PMD）、`jscpd`（对应 CPD）、`dependency-cruiser`（对应 ArchUnit）、`stylelint`（scss 与 vue）、`knip`（未使用文件、导出与依赖）。配置文件放在各工具默认位置，不做共享包。
 - 分层规则：`pages` 可依赖 `components`、`api`、`utils`、`stores`；`components` 不依赖 `pages`、不直接调用 `api`；`utils` 不依赖 `pages`、`components`；禁止循环依赖。`src/` 下另有 `app`、`composables`、`config`、`constants`、`layouts`、`locales`、`router`、`types`，实施时逐一确定其层级后定稿。
-- 入口：`pnpm check`（日常：lint:fix 与 type-check，快速、自动修复）；`pnpm check:full`（全量、只检查不修改：lint、type-check、stylelint、jscpd、depcruise、knip、带覆盖率的测试）。
+- 入口：`pnpm check` 执行 ESLint 自动修复和类型检查。`pnpm check:full` 执行 ESLint、类型、样式、结构、覆盖率和声明漂移检查。
 - 入口命名已于 2026-11-27 确认为 check/check:full：pnpm 10 会把 precheck 作为 check 的前置脚本，不采用该命名。
 - `type-check` 与 build 解耦：实施前因两份声明由 Vite 插件生成且被 gitignore，必须先 build（见提交 `1c53764`）；现已跟踪 `src/types/auto-imports.d.ts`、`components.d.ts`，通过 `types:generate` 刷新并在全量检查中校验漂移，Vitest 不覆盖生产声明。干净检出可独立执行 type-check。
 - CI 执行 `pnpm check:full`、`pnpm build`、`pnpm audit`，与本地同一入口。
 - 覆盖率：行、分支、函数分别设置阈值，初始阈值经用户确认取摸底实测值向下取整：行 31%、分支 28%、函数 24%，启用后只升不降；已替换原未在 CI 执行的行 60% 阈值；测试命令带 `--coverage` 使阈值生效。
-- husky：pre-commit 执行 lint-staged（eslint、stylelint），commit-msg 执行 commitlint。
+- Husky 钩子中，`pre-commit` 调用 `check:commit`，`commit-msg` 使用 commitlint，`pre-push` 调用 `check:push`。
 - 环境：配置 `engines` 与 `packageManager`，与 `mise.toml` 的 Node 22 一致。
 - 存量违规：先摸底记录基线，修复至零违规；误报或刻意写法就近禁用并写明原因；不使用基线文件冻结存量。
 - `pnpm.overrides`：逐个尝试移除，前提是 `pnpm audit` 保持 0 个 high 漏洞；无法移除的保留并写明原因。
@@ -98,7 +102,7 @@
 - 已建立 check/check:full；type-check 独立于 build，两份生成声明纳入版本管理。types:generate/types:check 在无旧声明的临时副本按生产配置生成/比对；Vitest 和普通 build 不写声明。Node 声明为 ^22.22.2 || ^24.15.0 || >=26.0.0，匹配现有工具链要求；最终验收固定使用 Node 22.23.3、pnpm 10.34.7。
 - 首轮真实存量：Vue 脚本 SonarJS 1 处重复函数；jscpd 3 组重复；Stylelint 在对齐现有 BEM 后 169 条；Knip 结果逐项核对后保留公开模板入口，仅清理无消费者的内部导出、旧 E2E 索引和无用聚合文件。精确例外及理由见 [README](../../../README.md#代码质量)。
 - 修复采用共享字段分组、示例日期字段工厂和 shell 按钮 mixin；字段分组新增 2 项回归，覆盖隐藏字段影响的分组顺序、空组、引用及输入保持。样式保留 Safari 15 媒体查询/前缀和已有无障碍 clip 语义，不更改 R 响应契约。
-- 原生分层图补充 glob/模板组件/已知 locale JSON 边，再执行完整文件图循环检查。最终图为 192 条内部原生边（72 条类型边）、7 条 glob、1 条模板自动组件、2 条 locale 资源，0 违规；不把目录双向引用当文件循环。未知动态表达式明确失败，以下工程测试数量为当时的验证记录。当前门禁继续用 `pnpm depcruise` 检查源码依赖，原有 18 项检查器回归用例已移除。
+- 原生分层图补充 glob/模板组件/已知 locale JSON 边，再执行完整文件图循环检查。最终图为 192 条内部原生边（72 条类型边）、7 条 glob、1 条模板自动组件、2 条 locale 资源，0 违规；不把目录双向引用当文件循环。未知动态表达式明确失败，以下工程测试数量为当时的验证记录。当前 `check:structure` 调用 `scripts/check-dependencies.mjs` 检查源码依赖，原有 18 项检查器回归用例已移除。
 - 最终本地 check、check:full、build 均退出 0，前后受控文件与声明哈希一致；check 未串联全量入口。全量门禁包含 **30 个单测文件 / 97 项测试**及 **18 项工程夹具测试**，全部通过。行覆盖率 **31.68%（623/1966）**、分支 **29.19%（376/1288）**、函数 **25.41%（199/783）**，通过用户确认的 31/28/24 门槛；语句覆盖率 30.89%，未设置额外语句阈值。
 - 临时普通副本逐项负例均命中预期工具并使全量入口非零：SCSS/Vue style、认知复杂度、重复代码、反向依赖、循环、未使用文件/导出/依赖、覆盖不足、声明多余/缺失。完整依赖夹具还覆盖 glob/模板参与的循环。暂存错误样式和仅 warning 的 ESLint 夹具使 pre-commit 失败；非法提交消息被拒绝，合法中文 Conventional Commit 消息通过，未创建提交或改用户索引。
 - 最终 manifest/锁文件在无 node_modules 的临时目录完成离线 frozen-lockfile 安装；干净普通副本无需先 build 即通过 type-check 和 types:check。生产 JS 未包含 request.ts 的五类 DEV 日志标记，此证据不等同浏览器运行验证。
@@ -164,9 +168,20 @@
 - 本地 Node 22.23.5 / pnpm 10.34.7：docs-evolve `lint-docs.mjs`、相对链接/锚点、README/AGENTS 的脚本引用、五个示例路由/页面及五段完整 Vue 示例的 `vue-tsc` 检查均通过；相关现有单测 **22 文件 / 171 项通过**，`git diff --check` 通过。gardening 仅提示 legacy/migrated 缺少版本 release.md；它们是既有历史容器，已有独立索引，未改成发布版本或补造交付记录。
 - 本批只改 Markdown，未重跑全量应用门禁、安全审计或远端 CI。真实 HTTP、Docker、发布演练及发布后消费者仍按各自原验收边界保留；未执行提交、推送或发布。
 
+### quality-and-runtime-hardening（2026-12-04）
+
+- 按[实施计划](quality-and-runtime-hardening/plan.md)完成 6 项运行时与工程配置加固：
+  - 首选和备用语言包并行加载，首屏与启动期间的语言切换共用 5 秒等待上限。首选包无法使用时可降级到已就绪的备用译文，保留已保存的偏好。两份包均失败或到达上限时仍没有可用译文，则显示可重试的启动提示。
+  - 路由新增 `NotFound` 兜底，支持部署子路径。最新导航的 JS 分片或 Vite CSS 预加载失败时，恢复仅限同源目标，并保留查询参数与锚点。成功导航后同步标题和壳层并清除刷新标记。浏览器标题、菜单、标签页和页头跟随译文更新。
+  - `src/utils/api/request.ts` 与 `src/utils/api/http.ts`：GET 请求缓存破坏拦截器在注入 `_t` 前先复制 `URLSearchParams`（避免原地改写调用方对象），保留调用方显式传入的 `_t`，并支持 `cache: true` 跳过 `_t` 注入。
+  - `nginx.conf`、`vite.config.ts`、`tsconfig.node.json`、`package.json` 与 `vitest.config.ts`：在静态资源与 `/index.html` `location` 块中保留安全响应头并禁止入口 HTML 强缓存；收紧 `manualChunks` 匹配并将 `element-plus` 单独拆包；`pnpm type-check` 同步校验 `tsconfig.node.json`（含 `vite.shared.ts`）；`vitest.config.ts` 对齐 `package.json` 版本号并将覆盖率阈值收紧至行 60%、分支 55%、函数 55%。
+- 本地 `pnpm check:full` 与生产构建通过。**43 个测试文件 / 326 项用例全部通过**，覆盖率行 **69.85%**、分支 **62.43%**、函数 **60.82%**（语句 69.20%）。
+- Chromium 使用根路径与 `/console/` 两种生产构建，验证了恢复拒绝跨源地址、带锚点的深链接仅刷新一次、子路径保留，以及备用语言包挂起时仍能显示首屏。复审时在根路径验证了中英文菜单、标签和标题，以及旧分片失败后保留最新页面。
+- 本机 Nginx 1.24 实测确认入口和 SPA 深链接禁用缓存，带内容哈希的分片保留长期缓存，`/vite.svg` 每次重新验证，分片 404 省略长期缓存头并携带安全头。Chromium 使用中英文分别验证慢响应、单包挂起、双包挂起和明确失败。失败或超时后的重新加载保留路径、查询参数和锚点。Bifrost 壳层测试固定使用 `zh-CN`，Docker 环境下的 Bifrost 用例待运行。
+
 ## 风险与遗留债务
 
 - **外部依赖**：Midgard error-contract-r/data-consistency 已本地实现；api-contract-r 实施时采集来源明确的受管序列化/standalone fixture，真实应用/V2迁移与HTTP消费验收单独记录。
-- **已接受的跨项目破坏**：契约变更后，Bifrost E2E 现有 Customer CRUD spec 将失败；1.3.0 不修改 Bifrost，验收不包含 E2E 通过（用户于 2026-11-11 规划时确认）。
+- **已接受的跨项目破坏**：契约变更后，Bifrost E2E 现有 Customer CRUD spec 将失败。1.3.0 将 Customer CRUD E2E 适配及通过验收留待后续（用户于 2026-11-11 规划时确认）。
 - **规则覆盖边界**：本批现有存量已清理；新的动态模块表达式或组件解析方式需要扩展明确的图分析支持，不能以本轮零违规推断未来语法均已覆盖。
 - **本版本不处理**：动态路由源、示例页职责拆分、前端规则共享包。

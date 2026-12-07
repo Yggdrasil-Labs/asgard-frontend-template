@@ -129,6 +129,21 @@
     "privacy": "Privacy Policy",
     "terms": "Terms of Service"
   },
+  "route": {
+    "home": "Home",
+    "proDialogDemo": "ProDialog Demo",
+    "proFormDemo": "ProForm Demo",
+    "proDetailDemo": "ProDetail Demo",
+    "proTableDemo": "ProTable Demo",
+    "searchBarDemo": "SearchBar Demo",
+    "customer": "Customers",
+    "notFound": "Page Not Found"
+  },
+  "notFoundPage": {
+    "title": "404 · Page Not Found",
+    "description": "The requested page does not exist or has been removed.",
+    "backHome": "Back to Home"
+  },
   "time": {
     "now": "Now",
     "today": "Today",

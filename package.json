@@ -9,27 +9,19 @@
   },
   "scripts": {
     "dev": "vite",
-    "dev:test": "vite --mode test",
     "build": "vite build",
-    "build:test": "vite build --mode test",
     "preview": "vite preview",
-    "preview:test": "vite preview --mode test",
     "test": "vitest run",
     "lint": "eslint . --max-warnings=0",
-    "lint:fix": "pnpm lint --fix",
-    "type-check": "vue-tsc --noEmit -p tsconfig.app.json",
-    "dep:check": "pnpm dlx npm-check-updates",
-    "dep:update": "pnpm dlx npm-check-updates -u && pnpm install",
-    "prepare": "husky",
-    "stylelint": "stylelint \"src/**/*.{vue,scss}\" --max-warnings=0",
-    "jscpd": "jscpd",
-    "depcruise": "node scripts/check-dependencies.mjs",
-    "knip": "knip",
-    "test:coverage": "vitest run --coverage",
+    "type-check": "vue-tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
     "types:check": "node scripts/check-generated-types.mjs",
     "types:generate": "node scripts/check-generated-types.mjs --write",
-    "check": "pnpm lint:fix && pnpm type-check",
-    "check:full": "pnpm lint && pnpm type-check && pnpm stylelint && pnpm jscpd && pnpm depcruise && pnpm knip && pnpm test:coverage && pnpm types:check"
+    "prepare": "husky",
+    "check": "pnpm lint --fix && pnpm type-check",
+    "check:commit": "lint-staged",
+    "check:push": "pnpm type-check && pnpm check:structure && pnpm test",
+    "check:structure": "jscpd --config config/quality/.jscpd.json && node scripts/check-dependencies.mjs && knip --config config/quality/knip.json",
+    "check:full": "pnpm lint && pnpm type-check && stylelint \"src/**/*.{vue,scss}\" --max-warnings=0 && pnpm check:structure && pnpm test --coverage && pnpm types:check"
   },
   "dependencies": {
     "@vue/shared": "3.5.46",
@@ -81,6 +73,18 @@
     "overrides": {
       "micromark-extension-math@3.1.0>katex": "0.18.2",
       "oxfmt@0.35.0>tinypool": "2.1.2"
+    }
+  },
+  "commitlint": {
+    "extends": [
+      "@commitlint/config-conventional"
+    ],
+    "rules": {
+      "body-max-line-length": [
+        1,
+        "always",
+        500
+      ]
     }
   },
   "lint-staged": {

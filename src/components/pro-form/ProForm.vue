@@ -3,6 +3,7 @@ import type { FormInstance } from 'element-plus'
 import type { FormFieldSchema, ProFormEmits, ProFormProps } from '@/types/pro-form'
 import { useAppBreakpoint } from '@/composables/useAppBreakpoint'
 import { DEFAULT_FIELD_GROUP, groupVisibleFields } from '@/utils/group-fields'
+import { cloneFormValue, equalFormValues } from './form-values'
 import ProFormField from './ProFormField.vue'
 import { buildElFormRules } from './validation'
 
@@ -152,7 +153,7 @@ function ensureInitialValuesAndEmitIfNeeded() {
   if (hasMissing)
     emit('update:modelValue', merged)
   if (!hasSetInitialValues) {
-    initialValues.value = { ...merged }
+    initialValues.value = cloneFormValue(merged)
     hasSetInitialValues = true
   }
 }
@@ -204,7 +205,7 @@ function getFieldsValue(): Record<string, unknown> {
 function resetFields() {
   isResetting = true
   clearFieldErrors()
-  const values = { ...initialValues.value }
+  const values = cloneFormValue(initialValues.value)
   emit('update:modelValue', values)
   formRef.value?.clearValidate()
   emit('reset', values)
@@ -285,7 +286,15 @@ watch(
 // ---------- 依赖变化：依赖字段变更时触发对应字段的 validateField ----------
 
 watch(
-  () => props.modelValue,
+  () => Object.fromEntries(
+    [
+      ...new Set(props.schema.flatMap(field => field.runtime?.dependencies ?? [])),
+    ]
+      .map(key => [
+        key,
+        cloneFormValue(props.modelValue[key]),
+      ]),
+  ),
   (newVal, oldVal) => {
     if (!oldVal || isResetting)
       return
@@ -294,7 +303,7 @@ watch(
       ...newVal,
       ...oldVal,
     })) {
-      if (newVal[key] !== oldVal[key])
+      if (!equalFormValues(newVal[key], oldVal[key]))
         changedKeys.add(key)
     }
     if (changedKeys.size === 0)
@@ -310,7 +319,6 @@ watch(
       })
     }
   },
-  { deep: true },
 )
 </script>
 

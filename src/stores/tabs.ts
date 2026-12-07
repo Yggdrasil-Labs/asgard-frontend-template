@@ -4,6 +4,7 @@ export interface TabRecord {
   path: string
   fullPath: string
   title: string
+  titleKey?: string
   closable: boolean
   pinned?: boolean
   activeTime?: number
@@ -15,6 +16,7 @@ export interface TabOpenInput {
   path: string
   fullPath: string
   title: string
+  titleKey?: string
   closable?: boolean
   pinned?: boolean
 }

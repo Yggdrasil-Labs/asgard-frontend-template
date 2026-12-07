@@ -129,6 +129,21 @@
     "privacy": "隐私政策",
     "terms": "服务条款"
   },
+  "route": {
+    "home": "首页",
+    "proDialogDemo": "ProDialog 示例",
+    "proFormDemo": "ProForm 示例",
+    "proDetailDemo": "ProDetail 示例",
+    "proTableDemo": "ProTable 示例",
+    "searchBarDemo": "SearchBar 示例",
+    "customer": "客户管理",
+    "notFound": "页面不存在"
+  },
+  "notFoundPage": {
+    "title": "404 · 页面不存在",
+    "description": "当前访问的页面不存在或已被移除。",
+    "backHome": "返回首页"
+  },
   "time": {
     "now": "现在",
     "today": "今天",

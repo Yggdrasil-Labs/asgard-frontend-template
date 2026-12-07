@@ -4,6 +4,7 @@ export interface MenuNode {
   key: string
   path: string
   title: string
+  titleKey?: string
   icon?: SemanticIconName
   order?: number
   hidden?: boolean

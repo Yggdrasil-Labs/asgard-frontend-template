@@ -4,6 +4,7 @@ export type AppLayoutName = 'default' | 'blank'
 
 export interface AppRouteMeta extends Record<PropertyKey, unknown> {
   title: string
+  titleKey?: string
   icon?: SemanticIconName
   layout?: AppLayoutName
   menu?: {

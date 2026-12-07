@@ -76,7 +76,7 @@ const columns: TableColumnSchema[] = [
 
 | Prop | 说明 |
 |------|------|
-| `reserveSelection` | 多选翻页是否保留已选行，默认 **`true`**；不需要时可设 `false` |
+| `reserveSelection` | 默认 **`true`**，翻页保留已选行。设为 `false` 时，数据更新后仅保留当前页的选中键 |
 
 父组件负责在 **搜索条件变化时重置 `page`**；ProTable 不隐式改分页。  
 **排序**：列的 `ui.sortable: true` 启用受控排序；表格触发 `update:sort` 后，由父层合并 `pagination` / 筛选参数请求列表。`runtime.sorter` 是供父层使用的类型配置，ProTable 不执行本地排序或替调用方拼接请求。
@@ -158,7 +158,7 @@ const columns: TableColumnSchema[] = [
 
 ## 排序与表头状态
 
-可排序列使用 `sortable="custom"`。父层更新 `sort.field` 或 `sort.order` 后，ProTable 在下一次 DOM 更新后调用当前表格实例的 `sort()` 同步表头箭头。清空字段或排序方向时调用 `clearSort()`。
+可排序列使用 `sortable="custom"`。首次渲染、排序变化或目标列重建时，ProTable 等对应的列注册后调用 `sort()` 同步表头箭头。清空排序或对应的列暂不可用时调用 `clearSort()`。只有排序字段或方向与传入的 `sort` 不同时，组件才发出 `update:sort`。
 
 ---
 

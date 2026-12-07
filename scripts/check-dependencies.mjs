@@ -5,13 +5,14 @@ import { compileScript, compileTemplate, parse, registerTS } from '@vue/compiler
 import { cruise } from 'dependency-cruiser'
 import extractTSConfig from 'dependency-cruiser/config-utl/extract-ts-config'
 import ts from 'typescript'
-import config from '../.dependency-cruiser.cjs'
+import config from '../config/quality/.dependency-cruiser.cjs'
 
 // 与 vite.shared.ts 的生产组件扫描范围保持一致。外部解析器和自动导入只增加包依赖。
 registerTS(() => ts)
 const slash = value => value.replaceAll('\\', '/')
 const pascalCase = value => value.replace(/-(\w)/g, (_, letter) => letter.toUpperCase()).replace(/^./, letter => letter.toUpperCase())
 const generated = new RegExp(config.options.exclude.path)
+const notFollowed = new RegExp(config.options.doNotFollow.path)
 const tsConfig = extractTSConfig(config.options.tsConfig.fileName)
 const { output } = await cruise(['src'], {
   ...config.options,
@@ -33,7 +34,7 @@ const violations = graph.summary.violations
     }
   })
   .map(violation => `${violation.rule.name}: ${violation.from} -> ${violation.to}`)
-const modules = graph.modules.filter(module => module.source.startsWith('src/'))
+const modules = graph.modules.filter(module => module.source.startsWith('src/') && !notFollowed.test(module.source))
 const edges = modules.flatMap(module => module.dependencies
   .filter(dependency => dependency.resolved.startsWith('src/'))
   .map(dependency => ({ from: module.source, to: dependency.resolved, dependencyTypes: dependency.dependencyTypes })))
