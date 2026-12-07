@@ -95,22 +95,32 @@ export default defineConfig(({ mode, command }) => {
       chunkSizeWarningLimit: 1000,
       rollupOptions: {
         output: {
-          chunkFileNames: 'static/js/[name]-[hash].js',
-          entryFileNames: 'static/js/[name]-[hash].js',
-          assetFileNames: 'static/[ext]/[name]-[hash].[ext]',
+          // Nginx 仅为带 8 位内容哈希的产物启用长期缓存。
+          chunkFileNames: 'static/js/[name]-[hash:8].js',
+          entryFileNames: 'static/js/[name]-[hash:8].js',
+          assetFileNames: 'static/[ext]/[name]-[hash:8].[ext]',
           manualChunks(id) {
-            if (id.includes('node_modules')) {
-              if (id.includes('vue-i18n'))
-                return 'i18n-vendor'
-              if (id.includes('@vueuse'))
-                return 'ui-vendor'
-              if (id.includes('pinia'))
-                return 'store-vendor'
-              if (id.includes('vue') || id.includes('vue-router'))
-                return 'vue-vendor'
-              if (id.includes('axios'))
-                return 'http-vendor'
+            const normalizedId = id.replaceAll('\\', '/')
+            if (!normalizedId.includes('/node_modules/'))
+              return undefined
+
+            if (normalizedId.includes('/node_modules/element-plus/'))
+              return 'element-plus-vendor'
+            if (normalizedId.includes('/node_modules/vue-i18n/'))
+              return 'i18n-vendor'
+            if (normalizedId.includes('/node_modules/@vueuse/'))
+              return 'ui-vendor'
+            if (normalizedId.includes('/node_modules/pinia'))
+              return 'store-vendor'
+            if (
+              normalizedId.includes('/node_modules/vue/')
+              || normalizedId.includes('/node_modules/@vue/')
+              || normalizedId.includes('/node_modules/vue-router/')
+            ) {
+              return 'vue-vendor'
             }
+            if (normalizedId.includes('/node_modules/axios/'))
+              return 'http-vendor'
           },
         },
         // 外部依赖（如果需要）
