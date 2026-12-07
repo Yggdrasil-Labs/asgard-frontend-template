@@ -3,6 +3,7 @@ import type { AppRouteRecord } from '@/router/types'
 import type { MenuNode } from '@/stores/menu'
 import AppPageRenderer from '@/app/shell/AppPageRenderer.vue'
 import { buildTabCacheKey } from '@/app/shell/route-cache'
+import { env } from '@/config/env'
 import { normalizedAppRouteSchema } from '@/router/app-route-tree'
 import { useAppShellStore, useKeepAliveStore, useMenuStore, useTabsStore } from '@/stores'
 import AppHeader from './components/AppHeader.vue'
@@ -11,6 +12,7 @@ import AppTabs from './components/AppTabs.vue'
 
 const route = useRoute()
 const router = useRouter()
+const { t, locale } = useI18n({ useScope: 'global' })
 const { width } = useWindowSize()
 
 const appShellStore = useAppShellStore()
@@ -18,23 +20,39 @@ const keepAliveStore = useKeepAliveStore()
 const menuStore = useMenuStore()
 const tabsStore = useTabsStore()
 
+function resolveRouteTitle(title?: string, titleKey?: string) {
+  if (titleKey)
+    return t(titleKey)
+
+  return title ?? env.APP_NAME
+}
+
 const currentPageTitle = computed(() => {
-  return String(route.meta.title ?? 'Asgard Frontend Template')
+  return resolveRouteTitle(route.meta.title, route.meta.titleKey)
 })
 
 const menuTree = computed<MenuNode[]>(() => {
+  void locale.value
   return normalizedAppRouteSchema
     .map(routeItem => toMenuNode(routeItem))
     .filter((item): item is MenuNode => Boolean(item))
+})
+
+const localizedTabItems = computed(() => {
+  void locale.value
+  return tabsStore.items.map(item => ({
+    ...item,
+    title: resolveRouteTitle(item.title, item.titleKey),
+  }))
 })
 
 const isMobile = computed(() => appShellStore.device === 'mobile')
 const isDrawerVisible = computed(() => appShellStore.drawerVisible)
 const isCollapsed = computed(() => appShellStore.siderCollapsed)
 
-onMounted(() => {
-  menuStore.setTree(menuTree.value)
-})
+watch(menuTree, (nextTree) => {
+  menuStore.setTree(nextTree)
+}, { immediate: true })
 
 watch(width, (nextWidth) => {
   appShellStore.setViewportWidth(nextWidth)
@@ -114,7 +132,8 @@ function toMenuNode(routeItem: AppRouteRecord): MenuNode | null {
   return {
     key: routeItem.name,
     path: routeItem.path,
-    title: routeItem.meta.title,
+    title: resolveRouteTitle(routeItem.meta.title, routeItem.meta.titleKey),
+    titleKey: routeItem.meta.titleKey,
     icon: routeItem.meta.icon,
     order: routeItem.meta.menu?.order,
     hidden: false,
@@ -149,6 +168,7 @@ function getTabCacheKey(routeName: string, fullPath: string) {
   <div class="default-layout" data-scroll-boundary="viewport" data-density="compact">
     <div class="default-layout__shell" data-scroll-boundary="viewport" data-density="compact">
       <AppHeader
+        :brand="env.APP_NAME"
         :title="currentPageTitle"
         :device="appShellStore.device"
         :collapsed="isCollapsed"
@@ -180,7 +200,7 @@ function getTabCacheKey(routeName: string, fullPath: string) {
         <div class="default-layout__content" data-scroll-boundary="viewport" data-density="compact">
           <AppTabs
             v-if="!isMobile"
-            :items="tabsStore.items"
+            :items="localizedTabItems"
             :active-key="tabsStore.activeKey"
             @select="handleTabSelect"
             @close="handleTabClose"

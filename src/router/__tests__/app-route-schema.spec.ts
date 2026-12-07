@@ -14,4 +14,13 @@ describe('app route schema', () => {
   it('declares semantic icons for menu routes', () => {
     expect(appRouteSchema.every(route => typeof route.meta.icon === 'string' && route.meta.icon.length > 0)).toBe(true)
   })
+
+  it('declares a hidden blank-layout NotFound fallback route', () => {
+    const notFound = appRouteSchema.find(route => route.name === 'NotFound')
+    expect(notFound).toBeTruthy()
+    expect(notFound?.path).toBe('/:pathMatch(.*)*')
+    expect(notFound?.meta.layout).toBe('blank')
+    expect(notFound?.meta.menu?.visible).toBe(false)
+    expect(notFound?.meta.tab?.enabled).toBe(false)
+  })
 })

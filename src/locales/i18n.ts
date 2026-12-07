@@ -5,6 +5,8 @@ import { STORAGE_KEYS } from '@/constants/storage'
 import { updateLanguageAttribute } from '@/utils/initApp'
 import { DEFAULT_LOCALE, isSupportedLocale, LANGUAGE_CONFIGS, SUPPORTED_LOCALES } from './config'
 
+const STARTUP_LOCALE_TIMEOUT_MS = 5000
+
 // 重新导出配置，保持向后兼容
 /** @public */
 export { DEFAULT_LOCALE, SUPPORTED_LOCALES }
@@ -22,13 +24,6 @@ async function loadLocaleMessages(locale: SupportedLocale) {
   }
   catch (error) {
     console.error(`Failed to load locale messages for ${locale}:`, error)
-
-    // 回退到默认语言
-    if (locale !== DEFAULT_LOCALE) {
-      return loadLocaleMessages(DEFAULT_LOCALE)
-    }
-
-    // 如果默认语言也失败，返回空对象
     return {}
   }
 }
@@ -85,6 +80,7 @@ const i18n = createI18n({
 
 // 连续切换时按待处理的语言计算下一项，只有最新请求可以提交结果。
 let pendingRequest: { locale: SupportedLocale } | undefined
+let notifyStartup: (() => void) | undefined
 
 export function getCurrentLocale(): Locale {
   return i18n.global.locale.value
@@ -106,13 +102,18 @@ export async function applyLocale(locale: Locale): Promise<boolean> {
 
   const request = { locale }
   pendingRequest = request
+  notifyStartup?.()
+
   try {
     const messages = await loadLocaleMessages(locale)
+    if (request !== pendingRequest || Object.keys(messages).length === 0)
+      return false
+
+    i18n.global.setLocaleMessage(locale, messages)
     if (request !== pendingRequest)
       return false
 
     const changed = i18n.global.locale.value !== locale
-    i18n.global.setLocaleMessage(locale, messages)
     i18n.global.locale.value = locale
     // 存储不可用时，当前页面的 HTML lang 仍需与已生效的语言同步。
     updateLanguageAttribute(locale)
@@ -126,34 +127,81 @@ export async function applyLocale(locale: Locale): Promise<boolean> {
     return changed
   }
   finally {
-    if (request === pendingRequest)
+    if (request === pendingRequest) {
       pendingRequest = undefined
+      notifyStartup?.()
+    }
   }
 }
 
-// 预加载其他语言包
-async function preloadLocales() {
-  const initialLocale = getInitialLocale()
-  const otherLocales = LANGUAGE_CONFIGS.filter(config => config.code !== initialLocale)
-
-  // 并行预加载其他语言包
-  Promise.all(
-    otherLocales.map(config => loadLocaleMessages(config.code)),
-  ).catch((error) => {
-    console.warn('Failed to preload some locales:', error)
-  })
+function hasLocaleMessages(locale: Locale) {
+  return Object.keys(i18n.global.getLocaleMessage(locale)).length > 0
 }
 
-// 初始化语言包
+async function registerStartupMessages(locale: SupportedLocale) {
+  const messages = await loadLocaleMessages(locale)
+  if (Object.keys(messages).length > 0 && !hasLocaleMessages(locale)) {
+    i18n.global.setLocaleMessage(locale, messages)
+  }
+}
+
 async function initializeLocale() {
-  const initialLocale = getInitialLocale()
-  await setLocale(initialLocale)
+  const initialLocale = getCurrentLocale()
+  let initialSettled = false
+  let remainingLoads: number = LANGUAGE_CONFIGS.length
+  let timedOut = false
+  const timer = setTimeout(() => {
+    timedOut = true
+    // 丢弃超时的启动切换，避免挂起的请求晚到后修改已展示页面的语言。
+    pendingRequest = undefined
+    notifyStartup?.()
+  }, STARTUP_LOCALE_TIMEOUT_MS)
 
-  // 预加载其他语言包
-  preloadLocales()
+  // 两份包并行加载。逾期到达的译文仅注册到对应语言。
+  for (const { code } of LANGUAGE_CONFIGS) {
+    void registerStartupMessages(code).finally(() => {
+      if (code === initialLocale)
+        initialSettled = true
+      remainingLoads--
+      notifyStartup?.()
+    })
+  }
+
+  try {
+    while (true) {
+      const current = getCurrentLocale()
+      if ((timedOut || !pendingRequest) && hasLocaleMessages(current)) {
+        updateLanguageAttribute(current)
+        return true
+      }
+
+      if (timedOut || (!pendingRequest && initialSettled)) {
+        const fallback = LANGUAGE_CONFIGS.find(({ code }) => hasLocaleMessages(code))?.code
+        if (fallback) {
+          // 回退只改变实际生效的语言，保留已保存的偏好。
+          i18n.global.locale.value = fallback
+          continue
+        }
+        if (timedOut || remainingLoads === 0)
+          return false
+      }
+
+      await new Promise<void>((resolve) => {
+        notifyStartup = resolve
+      })
+    }
+  }
+  finally {
+    clearTimeout(timer)
+    notifyStartup = undefined
+  }
 }
 
-// 自动初始化
-initializeLocale()
+const initPromise = initializeLocale()
+
+/** 返回首屏是否已有实际可用的语言包。 */
+export function initI18n(): Promise<boolean> {
+  return initPromise
+}
 
 export default i18n

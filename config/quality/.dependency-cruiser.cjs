@@ -49,7 +49,7 @@ module.exports = {
     boundary('shell', '^src/(app/shell|layouts)/', `src/(app/shell|layouts|components|stores|types|utils|config|constants|assets|composables|locales)/|${protocol}`),
     boundary('stores', '^src/stores/', `src/(stores|types|config|constants)/|src/composables/useAppBreakpoint\\.ts$|src/router/types\\.ts$|src/app/shell/route-cache\\.ts$|${iconType}`),
     boundary('router-protocol', { path: '^src/router/', pathNot: '^src/router/(index|app-routes)\\.ts$' }, `${protocol}|src/types/|${iconType}`),
-    boundary('router-index', '^src/router/index\\.ts$', `${protocol}|src/router/app-routes\\.ts$|src/stores/|src/types/`),
+    boundary('router-index', '^src/router/index\\.ts$', `${protocol}|src/router/app-routes\\.ts$|src/stores/|src/types/|src/utils/initApp\\.ts$|src/locales/i18n\\.ts$`),
     // Only the supplemental import.meta.glob edge may bypass this rule, from this exact file.
     boundary('router-loader', '^src/router/app-routes\\.ts$', `${protocol}|src/types/`),
     boundary('composables', { path: '^src/composables/', pathNot: '^src/composables/useI18n\\.ts$' }, 'src/(composables|types|config|constants)/|src/locales/(types|config)\\.ts$'),

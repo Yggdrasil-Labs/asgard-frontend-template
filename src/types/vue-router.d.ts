@@ -1,4 +1,4 @@
-import type { RouteRecordInfo } from 'vue-router'
+import type { ParamValueZeroOrMore, RouteRecordInfo } from 'vue-router'
 import type { SemanticIconName } from '@/components/icon/icon.types'
 import type { AppLayoutName } from '@/router/types'
 
@@ -18,11 +18,13 @@ declare module 'vue-router' {
       ProTableDemo: RouteRecordInfo<'ProTableDemo', '/pro-table-demo', Record<never, never>, Record<never, never>, never>
       SearchBarDemo: RouteRecordInfo<'SearchBarDemo', '/search-bar-demo', Record<never, never>, Record<never, never>, never>
       Customer: RouteRecordInfo<'Customer', '/customer', Record<never, never>, Record<never, never>, never>
+      NotFound: RouteRecordInfo<'NotFound', '/:pathMatch(.*)*', { pathMatch?: ParamValueZeroOrMore<true> }, { pathMatch?: ParamValueZeroOrMore<false> }, never>
     }
   }
 
   interface RouteMeta {
     title?: string
+    titleKey?: string
     icon?: SemanticIconName
     layout?: AppLayoutName
     menu?: {

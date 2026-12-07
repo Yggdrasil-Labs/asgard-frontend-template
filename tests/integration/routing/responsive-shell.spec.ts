@@ -76,6 +76,7 @@ async function mountResponsiveShell(width: number) {
             component: createDummyPage('Home'),
             meta: {
               title: '首页',
+              titleKey: 'route.home',
               tab: {
                 enabled: true,
                 closable: false,
@@ -383,5 +384,26 @@ describe('responsive shell', () => {
     expect(surface?.contains(pageContainer as Node)).toBe(true)
 
     app.unmount()
+  })
+
+  it('updates shell header and menu titles when switching locale', async () => {
+    await setLocale('zh-CN')
+    const app = await mountResponsiveShell(1440)
+
+    try {
+      expect(app.container.querySelector('.app-header__title')?.textContent).toBe('首页')
+      expect(app.container.querySelector('.app-sider__title')?.textContent).toBe('首页')
+
+      await setLocale('en-US')
+      await nextTick()
+      await nextTick()
+
+      expect(app.container.querySelector('.app-header__title')?.textContent).toBe('Home')
+      expect(app.container.querySelector('.app-sider__title')?.textContent).toBe('Home')
+    }
+    finally {
+      app.unmount()
+      await setLocale('zh-CN')
+    }
   })
 })
