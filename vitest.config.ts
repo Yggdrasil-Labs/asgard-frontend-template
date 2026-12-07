@@ -1,6 +1,7 @@
 import vue from '@vitejs/plugin-vue'
 import Icons from 'unplugin-icons/vite'
 import { defineConfig } from 'vitest/config'
+import pkg from './package.json' with { type: 'json' }
 import { aliases, createAutoImportPlugins, scssAdditionalData } from './vite.shared.ts'
 
 export default defineConfig({
@@ -28,9 +29,9 @@ export default defineConfig({
       include: ['src/**/*.{ts,tsx,vue}'],
       exclude: ['src/**/*.d.ts', 'src/**/__tests__/**'],
       thresholds: {
-        lines: 31,
-        branches: 28,
-        functions: 24,
+        lines: 60,
+        branches: 55,
+        functions: 55,
       },
     },
   },
@@ -45,6 +46,6 @@ export default defineConfig({
     alias: aliases,
   },
   define: {
-    __APP_VERSION__: JSON.stringify('1.0.0'),
+    __APP_VERSION__: JSON.stringify(pkg.version),
   },
 })

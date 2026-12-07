@@ -13,7 +13,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "lint": "eslint . --max-warnings=0",
-    "type-check": "vue-tsc --noEmit -p tsconfig.app.json",
+    "type-check": "vue-tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
     "types:check": "node scripts/check-generated-types.mjs",
     "types:generate": "node scripts/check-generated-types.mjs --write",
     "prepare": "husky",
