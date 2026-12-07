@@ -22,6 +22,7 @@
 | pro-component-stability | [实施计划](pro-component-stability/plan.md) | 修复表单校验和重置、筛选联动与恢复、弹层关闭、表格选择与排序 | 无 | 已本地实现，284 项测试、完整质量门禁、生产构建及五个示例页浏览器验证通过 |
 | quality-check-entrypoints | [实施计划](quality-check-entrypoints/plan.md) | 精简命令并按日常、提交、推送和 CI 编排检查 | local-quality-system | 已本地实现，日常检查、提交与推送钩子、全量门禁和生产构建验证通过 |
 | test-layout | [实施计划](test-layout/plan.md) | 单元测试随模块放置，集中维护集成测试和共享资源 | local-quality-system | 已本地实现，40 个文件、284 个用例通过，逐文件覆盖结果一致，完整门禁和生产构建通过 |
+| quality-and-runtime-hardening | [实施计划](quality-and-runtime-hardening/plan.md) | 修复首屏 i18n 竞态与 fallback 注册、新增 404 与多语言标题联动、加固 GET 参数与 Nginx 安全头、优化拆包与类型/覆盖率门禁 | local-quality-system | 已本地实现，43 个测试文件、326 项用例、完整质量门禁与生产构建通过 |
 
 推荐顺序：governance-alignment 与 local-quality-system 先行（与后端并行），使 api-contract-r 的新代码从一开始即受门禁约束；release-hardening 可随时插入。
 
@@ -167,9 +168,20 @@
 - 本地 Node 22.23.5 / pnpm 10.34.7：docs-evolve `lint-docs.mjs`、相对链接/锚点、README/AGENTS 的脚本引用、五个示例路由/页面及五段完整 Vue 示例的 `vue-tsc` 检查均通过；相关现有单测 **22 文件 / 171 项通过**，`git diff --check` 通过。gardening 仅提示 legacy/migrated 缺少版本 release.md；它们是既有历史容器，已有独立索引，未改成发布版本或补造交付记录。
 - 本批只改 Markdown，未重跑全量应用门禁、安全审计或远端 CI。真实 HTTP、Docker、发布演练及发布后消费者仍按各自原验收边界保留；未执行提交、推送或发布。
 
+### quality-and-runtime-hardening（2026-12-04）
+
+- 按[实施计划](quality-and-runtime-hardening/plan.md)完成 6 项运行时与工程配置加固：
+  - 首选和备用语言包并行加载，首屏与启动期间的语言切换共用 5 秒等待上限。首选包无法使用时可降级到已就绪的备用译文，保留已保存的偏好。两份包均失败或到达上限时仍没有可用译文，则显示可重试的启动提示。
+  - 路由新增 `NotFound` 兜底，支持部署子路径。最新导航的 JS 分片或 Vite CSS 预加载失败时，恢复仅限同源目标，并保留查询参数与锚点。成功导航后同步标题和壳层并清除刷新标记。浏览器标题、菜单、标签页和页头跟随译文更新。
+  - `src/utils/api/request.ts` 与 `src/utils/api/http.ts`：GET 请求缓存破坏拦截器在注入 `_t` 前先复制 `URLSearchParams`（避免原地改写调用方对象），保留调用方显式传入的 `_t`，并支持 `cache: true` 跳过 `_t` 注入。
+  - `nginx.conf`、`vite.config.ts`、`tsconfig.node.json`、`package.json` 与 `vitest.config.ts`：在静态资源与 `/index.html` `location` 块中保留安全响应头并禁止入口 HTML 强缓存；收紧 `manualChunks` 匹配并将 `element-plus` 单独拆包；`pnpm type-check` 同步校验 `tsconfig.node.json`（含 `vite.shared.ts`）；`vitest.config.ts` 对齐 `package.json` 版本号并将覆盖率阈值收紧至行 60%、分支 55%、函数 55%。
+- 本地 `pnpm check:full` 与生产构建通过。**43 个测试文件 / 326 项用例全部通过**，覆盖率行 **69.85%**、分支 **62.43%**、函数 **60.82%**（语句 69.20%）。
+- Chromium 使用根路径与 `/console/` 两种生产构建，验证了恢复拒绝跨源地址、带锚点的深链接仅刷新一次、子路径保留，以及备用语言包挂起时仍能显示首屏。复审时在根路径验证了中英文菜单、标签和标题，以及旧分片失败后保留最新页面。
+- 本机 Nginx 1.24 实测确认入口和 SPA 深链接禁用缓存，带内容哈希的分片保留长期缓存，`/vite.svg` 每次重新验证，分片 404 省略长期缓存头并携带安全头。Chromium 使用中英文分别验证慢响应、单包挂起、双包挂起和明确失败。失败或超时后的重新加载保留路径、查询参数和锚点。Bifrost 壳层测试固定使用 `zh-CN`，Docker 环境下的 Bifrost 用例待运行。
+
 ## 风险与遗留债务
 
 - **外部依赖**：Midgard error-contract-r/data-consistency 已本地实现；api-contract-r 实施时采集来源明确的受管序列化/standalone fixture，真实应用/V2迁移与HTTP消费验收单独记录。
-- **已接受的跨项目破坏**：契约变更后，Bifrost E2E 现有 Customer CRUD spec 将失败；1.3.0 不修改 Bifrost，验收不包含 E2E 通过（用户于 2026-11-11 规划时确认）。
+- **已接受的跨项目破坏**：契约变更后，Bifrost E2E 现有 Customer CRUD spec 将失败。1.3.0 将 Customer CRUD E2E 适配及通过验收留待后续（用户于 2026-11-11 规划时确认）。
 - **规则覆盖边界**：本批现有存量已清理；新的动态模块表达式或组件解析方式需要扩展明确的图分析支持，不能以本轮零违规推断未来语法均已覆盖。
 - **本版本不处理**：动态路由源、示例页职责拆分、前端规则共享包。
