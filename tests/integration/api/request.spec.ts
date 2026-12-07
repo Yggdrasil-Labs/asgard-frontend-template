@@ -261,3 +261,57 @@ describe('explicit raw responses', () => {
     })).rejects.toMatchObject({ code: 'HTTP_ERROR', httpStatus: 400 })
   })
 })
+
+describe('get request params and cache buster', () => {
+  it('preserves URLSearchParams entries while appending cache buster', async () => {
+    const params = new URLSearchParams({ keyword: 'alice', status: '1' })
+    const adapter = vi.fn(responseAdapter(envelope({ ok: true })))
+
+    await http.get('/test', params, { adapter })
+
+    const sentParams = adapter.mock.calls[0][0].params
+    expect(sentParams).toBeInstanceOf(URLSearchParams)
+    expect(sentParams.get('keyword')).toBe('alice')
+    expect(sentParams.get('status')).toBe('1')
+    expect(sentParams.get('_t')).toMatch(/^\d+$/)
+  })
+
+  it('skips cache buster when cache is explicitly enabled', async () => {
+    const adapter = vi.fn(responseAdapter(envelope({ ok: true })))
+
+    await http.get('/test', { keyword: 'alice' }, { adapter, cache: true })
+
+    expect(adapter.mock.calls[0][0].params).toEqual({ keyword: 'alice' })
+  })
+
+  it('clones reused URLSearchParams without mutating caller params or leaking old timestamps', async () => {
+    const nowSpy = vi.spyOn(Date, 'now')
+      .mockReturnValueOnce(1000)
+      .mockReturnValueOnce(2000)
+    const params = new URLSearchParams({ keyword: 'alice' })
+    const adapter = vi.fn(responseAdapter(envelope({ ok: true })))
+
+    try {
+      await http.get('/test', params, { adapter })
+      await http.get('/test', params, { adapter })
+      await http.get('/test', params, { adapter, cache: true })
+
+      expect(params.has('_t')).toBe(false)
+      expect(adapter.mock.calls[0][0].params.get('_t')).toBe('1000')
+      expect(adapter.mock.calls[1][0].params.get('_t')).toBe('2000')
+      expect(adapter.mock.calls[2][0].params.has('_t')).toBe(false)
+    }
+    finally {
+      nowSpy.mockRestore()
+    }
+  })
+
+  it('preserves caller-provided _t in URLSearchParams', async () => {
+    const params = new URLSearchParams({ keyword: 'alice', _t: 'custom-token' })
+    const adapter = vi.fn(responseAdapter(envelope({ ok: true })))
+
+    await http.get('/test', params, { adapter })
+
+    expect(adapter.mock.calls[0][0].params.get('_t')).toBe('custom-token')
+  })
+})
