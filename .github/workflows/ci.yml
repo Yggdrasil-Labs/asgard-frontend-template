@@ -47,8 +47,22 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Build
+      - name: Build without an API origin
+        env:
+          VITE_API_BASE_URL: ''
         run: pnpm build
+
+      - name: Verify production startup
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory dist &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          url=http://127.0.0.1:4173/
+          curl -fsS --retry 5 --retry-connrefused "$url" -o /dev/null
+          pnpm dlx playwright@1.60.0 screenshot --channel chrome --timeout 15000 \
+            --wait-for-selector '#app .home-page' "$url" "$RUNNER_TEMP/home.png"
 
       - name: Security audit
         run: pnpm audit --audit-level=high
