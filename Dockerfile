@@ -11,7 +11,7 @@ COPY . .
 # 前端 API 地址是公开构建配置，不能用于传递密钥。
 ARG MODE=production
 ARG VITE_API_BASE_URL
-RUN case "$MODE" in production) VITE_API_BASE_URL="$VITE_API_BASE_URL" node -e 'try { const value = process.env.VITE_API_BASE_URL; const u = new URL(value); if (/^https?:[/][/][^/?#@\\\s\x00-\x1f\x7f]+[/]?$/i.test(value) && u.hostname) process.exit(0); } catch {} console.error("生产构建需要无凭据和路径的公开 API origin"); process.exit(1)' ;; test|development) ;; *) exit 1 ;; esac \
+RUN case "$MODE" in production|test|development) ;; *) exit 1 ;; esac \
     && VITE_API_BASE_URL="$VITE_API_BASE_URL" pnpm exec vite build --mode "$MODE"
 
 FROM nginx:alpine AS runner

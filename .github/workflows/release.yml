@@ -86,7 +86,6 @@ jobs:
           pnpm install --frozen-lockfile --config.engine-strict=true
           trap 'if [[ -f coverage/lcov.info && ! -L coverage/lcov.info ]]; then cp coverage/lcov.info /out/lcov.info; fi' EXIT
           pnpm check:full
-          node -e 'try { const value = process.env.VITE_API_BASE_URL; const u = new URL(value); if (/^https?:[/][/][^/?#@\\\s\x00-\x1f\x7f]+[/]?$/i.test(value) && u.hostname) process.exit(0); } catch {} console.error("请配置无凭据和路径的公开仓库变量 VITE_API_BASE_URL"); process.exit(1)'
           pnpm build
           pnpm audit --audit-level=high
           [[ -d dist && ! -L dist && -z "$(find dist -type l -print -quit)" ]]

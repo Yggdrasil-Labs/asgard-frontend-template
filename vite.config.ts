@@ -11,6 +11,13 @@ export default defineConfig(({ mode, command }) => {
   const envVars = loadEnv(mode, '.', '')
   const isDev = command === 'serve'
   const isProd = command === 'build'
+  const apiOrigin = envVars.VITE_API_BASE_URL?.trim()
+
+  // 生产构建默认同源。显式地址只允许公开源，避免凭据入包或重复拼接 /api。
+  if (isProd && mode === 'production' && apiOrigin
+    && (!/^https?:\/\/[^/?#@\\\s]+\/?$/i.test(apiOrigin) || !URL.canParse(apiOrigin))) {
+    throw new Error('VITE_API_BASE_URL 必须是无凭据和路径的 HTTP(S) 源地址，也可留空使用同源请求')
+  }
 
   return {
     plugins: [
@@ -58,7 +65,7 @@ export default defineConfig(({ mode, command }) => {
       // 代理配置
       proxy: {
         '/api': {
-          target: envVars.VITE_API_BASE_URL || 'http://localhost:8080',
+          target: apiOrigin || 'http://localhost:8081',
           changeOrigin: true,
           // 后端 Controller 路径已包含 /api，不需要 rewrite
           // 配置代理超时
