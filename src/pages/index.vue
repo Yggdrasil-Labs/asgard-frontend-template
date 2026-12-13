@@ -34,7 +34,7 @@ const envItems: EnvItem[] = [
   { label: '应用环境', value: env.APP_ENV },
   { label: '应用名称', value: env.APP_NAME },
   { label: '应用版本', value: env.APP_VERSION },
-  { label: 'API 地址', value: env.API_BASE_URL },
+  { label: 'API 地址', value: env.API_BASE_URL || '同源 /api' },
   {
     label: '开发模式',
     value: env.isDev ? '是' : '否',

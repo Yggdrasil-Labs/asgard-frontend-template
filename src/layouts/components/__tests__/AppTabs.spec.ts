@@ -29,6 +29,8 @@ afterEach(() => {
 
 async function mountTabs() {
   const container = document.createElement('div')
+  const onSelect = vi.fn()
+  const onClose = vi.fn()
   document.body.appendChild(container)
   mountedContainers.push(container)
 
@@ -56,6 +58,8 @@ async function mountTabs() {
           },
         ],
         activeKey: 'ProFormDemo',
+        onSelect,
+        onClose,
       })
     },
   })
@@ -66,6 +70,8 @@ async function mountTabs() {
 
   return {
     container,
+    onSelect,
+    onClose,
     unmount() {
       app.unmount()
       container.remove()
@@ -74,6 +80,20 @@ async function mountTabs() {
 }
 
 describe('app tabs', () => {
+  it('点击标题只选中标签，点击关闭按钮只关闭当前标签', async () => {
+    const app = await mountTabs()
+    const title = app.container.querySelector<HTMLElement>('[data-testid="tab-ProFormDemo"] .app-tabs__title')
+    const close = app.container.querySelector<HTMLButtonElement>('[data-testid="tab-close-ProFormDemo"]')
+
+    title?.click()
+    expect(app.onSelect).toHaveBeenCalledExactlyOnceWith('ProFormDemo')
+    expect(app.onClose).not.toHaveBeenCalled()
+    close?.click()
+    expect(app.onClose).toHaveBeenCalledExactlyOnceWith('ProFormDemo')
+    expect(app.onSelect).toHaveBeenCalledTimes(1)
+    app.unmount()
+  })
+
   it('renders pinned home tab', async () => {
     const app = await mountTabs()
     const pinnedBadge = app.container.querySelector<HTMLElement>('.app-tabs__badge')

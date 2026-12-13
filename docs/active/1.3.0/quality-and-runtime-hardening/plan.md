@@ -8,7 +8,7 @@
 
 ## 假设与风险
 
-- **环境变量校验边界**：`VITE_API_BASE_URL` 缺失时的 fail-closed 仍保留在 `src/config/env.ts`（运行加载期）与 `Dockerfile`（容器构建期），不在 `vite.config.ts` 中强制阻断未传参的普通 `pnpm build`（避免破坏 `.github/workflows/ci.yml` 当前的 `pnpm build` 步骤）。
+- **环境变量校验边界**：生产模板默认使用同源请求，只有显式配置 API 地址时才校验格式。构建与启动检查见[发布加固计划](../release-hardening/plan.md)。
 - **覆盖率统计边界**：遵循 `docs/active/1.3.0/local-quality-system/plan.md` 约定，不缩小 `vitest.config.ts` 的 `coverage.include` 统计范围，仅同步 `__APP_VERSION__` 并在核实实测值后只升不降地收紧阈值。
 - **依赖分层约束**：路由入口更新标题所需的 `src/utils/initApp.ts` 和 `src/locales/i18n.ts` 由 `config/quality/.dependency-cruiser.cjs` 精确放行，继续由依赖检查阻止循环。
 - **已有未提交配置迁移**：工作区当前已包含将检查器配置移入 `config/quality/` 的本地改动，本计划在其基础上实施，不回退现有改动。
