@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-02
+updated: 2026-12-12
 ---
 
 # 技术债跟踪
@@ -67,9 +67,8 @@ updated: 2026-12-02
 
 - 2026-11-27 质检实施已逐项尝试移除 9 条覆盖。defu、form-data、happy-dom、immutable、lodash、nanoid、picomatch 共 7 条已移除；新锁文件的合并审计仍无 high/critical。
 - 保留 `micromark-extension-math@3.1.0>katex=0.18.2`：单项移除会新增 1 个 low；保留 `oxfmt@0.35.0>tinypool=2.1.2`：单项移除会引入 2 个 critical。两条仍需随上游修复复核，不强行跨主版本更新。
-- 2026-11-27 审计尚有 1 个 moderate：minimatch（GHSA-g3hv-75wg-m249），来自 antfu→typescript-eslint 链；当时未以不兼容覆盖替换，保留待上游兼容更新。无 high/critical 不等于无漏洞。
-- 2026-12-01 发布加固复核同一未改锁文件，审计为 1 moderate、0 high、1 critical：`eslint → cross-spawn@7.0.6` 命中 [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)，修复版本为 7.1.0。公告涉及 Windows 批处理参数注入，不代表当前 WSL 已被利用；当时 high/critical 发布门禁失败。
-- 2026-12-02 锁文件已更新至 7.1.0，发布审计通过，剩余 2 moderate。详见[本地验证记录](1.3.0/release.md#cross-spawn-安全修复2026-12-02)。
+- 2026-12-12 复核锁文件，生产依赖审计无已知告警。开发工具链的 `minimatch` 有 2 个 moderate、1 个 low，无 high/critical。11.0.9 可在现有范围内评估 11.0.10，10.2.6 来自 `@typescript-eslint/typescript-estree@8.72.0` 的 `^10.2.2` 约束，需先评估上游升级，不跨主版本强制覆盖。本次未改依赖。
+- `cross-spawn` 历史告警已解决，见[修复记录](1.3.0/release.md#cross-spawn-安全修复2026-12-02)。
 - 历史修复见 [交付核验](../archive/legacy/security-deps-audit-fix/delivery.md)；本批验证与实际范围见 [1.3.0 版本记录](1.3.0/release.md#local-quality-system)。
 
 目标状态：
@@ -87,7 +86,7 @@ updated: 2026-12-02
 原因：
 
 - 历史问题：前端曾消费 COLA 信封和旧分页参数，编辑缺少 version。2026-11-28 已统一为 R、二层分页、pageIndex/pageSize 和所读版本；补齐字段校验、邮箱重复与版本冲突刷新交互
-- 16 份后端 standalone/受管序列化样例已接入实际 Axios 消费测试；217 项前端单测与 18 项工程测试通过。样例和隔离结果不证明运行环境的装配、MySQL 并发或真实消费者链路
+- 2026-12-12 以 Midgard 版本 PR #55 复采 MockMvc 响应，统一时间戳后 16 份样例与前端逐字节一致，已接入 Axios 消费测试。样例和隔离结果不证明运行环境的装配、MySQL 并发或真实消费者链路
 - 这是 [Midgard TD-009](../../../midgard-backend-template/docs/active/tech-debt-tracker.md#td-009前后端错误响应契约不一致) 的前端对应项；[公共 HTTP API 契约](../../../midgard-backend-template/docs/design-docs/arch-api-contract.md) 为规则唯一来源，本清单不复制字段定义
 
 目标状态与关闭条件：

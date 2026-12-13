@@ -13,7 +13,7 @@ Node 采用 22 主版本，不锁补丁、不新增 `.node-version`，不修改 
 - Release 保留手工 Tag 恢复；固定候选 SHA 执行完整质检、构建和 high 级审计。独立 publish job 只用写 Token 上传本轮固定 artifact ID；checkout main 加载小 helper 并复核，不运行 pnpm。构建 job 使用只读令牌按提交下载源码归档，候选代码在隔离容器执行。宿主按固定文件名核对并上传产物。
 - 普通 ZIP 沿用 softprops action 且 `overwrite_files: false`。已有正式 Release 且 ZIP 已上传、大小大于零时直接跳过；正式 Release 缺 ZIP、不完整草稿或附件冲突时阻断并人工核查，不清理 starter、不改历史 Tag。
 - Docker 使用 `node:22-alpine`，按 `packageManager` 安装 pnpm，冻结安装并设置 `HUSKY=0`；校验 MODE，仅开放 `VITE_API_BASE_URL` 一个公开 ARG。`.dockerignore` 递归排除敏感文件。
-- 生产 Release 要求公开变量 `VITE_API_BASE_URL` 为无凭据、路径、查询的 HTTP(S) origin；使用标准 inline 脚本校验，不加运行依赖。无镜像 digest 或精确补丁一致门禁。
+- 生产 Release 默认同源，可选公开变量 `VITE_API_BASE_URL` 由 Vite 构建时校验，仅允许无凭据、路径、查询、片段的 HTTP(S) 源地址。无镜像 digest 或精确补丁一致门禁。
 
 ## 任务
 
@@ -32,7 +32,7 @@ Node 采用 22 主版本，不锁补丁、不新增 `.node-version`，不修改 
 ## 验收与范围
 
 - Node 22 下静态校验覆盖来源/版本/Tag 冲突；工作流明确权限、固定 SHA、并发、artifact ID 与门禁顺序。
-- Docker 配置使用冻结安装、MODE 校验和单一公开 ARG；生产 origin 缺失或格式不符时构建失败。
+- Docker 配置使用冻结安装、MODE 校验和单一公开 ARG；生产地址缺省时通过同源构建，显式地址不合法时构建失败。普通 CI 检查无配置产物可加载首页。
 - ZIP 只上传一次且不覆盖；正式缺失或草稿不完整时失败并等待人工处理。
 - 只做与改动直接相关的本地检查。远端 Actions、真实凭据、Docker 引擎及发布后消费者行为单独标记；不宣称这些边界已通过。
 - 不修改依赖/锁文件、mise、业务 API；不安装环境工具，不执行提交、推送、远端 Tag/Release 写入或 fork 演练。

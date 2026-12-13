@@ -3,7 +3,7 @@
 ## 版本摘要
 
 - **版本**：1.3.0
-- **状态**：实施中（治理、质检、契约及精简发布加固已本地实现；本地 high/critical 审计通过，真实 HTTP 与发布演练待验证）
+- **状态**：本地收尾验证通过，待远端 CI 和发布。模板构建默认同源，真实 HTTP 联调与部署环境另验。
 - **目标**：围绕消除技术债提升项目质量：文档治理与后端对齐、建立参考 Mimir 分层设计的本地质检体系、对接后端统一的 `R` 响应契约、核查发布链路与使用文档。
 - **跨项目协同**：`api-contract-r` 依赖 Midgard 1.3.0 的 `error-contract-r` 与 `data-consistency`。契约规则以后端 [HTTP API 响应与错误契约](../../../../midgard-backend-template/docs/design-docs/arch-api-contract.md) 为唯一来源，本仓库不复制。
 
@@ -64,7 +64,7 @@
 
 - 按[实施计划](release-hardening/plan.md)保留 Release Please → Create Tag → Release；开发经 PR 合入 main，版本 PR 手动合并。
 - 仅一个 `scripts/release-checks.mjs` 校验模块；Node 22 主版本；候选 SHA 完整质检、构建和 high 级审计；单 ZIP 附件，异常发布状态交人工核查。
-- Docker 使用 `node:22-alpine`，通过公开 `VITE_API_BASE_URL` 配置生产 origin；Actions、Docker 引擎和发布后消费者仍需各自证据。
+- Docker 使用 `node:22-alpine`，默认同源，可通过公开 `VITE_API_BASE_URL` 指定后端源地址；Actions、Docker 引擎和发布后消费者仍需各自证据。
 
 ## 独立交付
 
@@ -178,6 +178,13 @@
 - 本地 `pnpm check:full` 与生产构建通过。**43 个测试文件 / 326 项用例全部通过**，覆盖率行 **69.85%**、分支 **62.43%**、函数 **60.82%**（语句 69.20%）。
 - Chromium 使用根路径与 `/console/` 两种生产构建，验证了恢复拒绝跨源地址、带锚点的深链接仅刷新一次、子路径保留，以及备用语言包挂起时仍能显示首屏。复审时在根路径验证了中英文菜单、标签和标题，以及旧分片失败后保留最新页面。
 - 本机 Nginx 1.24 实测确认入口和 SPA 深链接禁用缓存，带内容哈希的分片保留长期缓存，`/vite.svg` 每次重新验证，分片 404 省略长期缓存头并携带安全头。Chromium 使用中英文分别验证慢响应、单包挂起、双包挂起和明确失败。失败或超时后的重新加载保留路径、查询参数和锚点。Bifrost 壳层测试固定使用 `zh-CN`，Docker 环境下的 Bifrost 用例待运行。
+
+### 发布收尾（2026-12-12）
+
+- 生产构建缺省使用同源 `/api`，可选源地址由 Vite 校验。开发、测试和 Vite 代理默认对接 Midgard 8081。部署时由网关转发 API，模板 ZIP 的生成无需后端服务。标签关闭按钮独占 44 × 44 像素，不再覆盖标题。
+- 按锁文件在临时副本执行 `pnpm check:full`，44 个文件、335 项测试通过，语句、分支、函数、行覆盖率分别为 69.41%、62.47%、61.24%、70.07%。生产依赖审计未发现已知漏洞，工具链告警见[依赖技术债](../tech-debt-tracker.md#dependency-overrides)。
+- 无地址及显式跨域构建均通过，6 个非法地址均被拒绝。本地 Playwright 1.60.0 + Chromium 连续三次加载首页，移除入口脚本的反例被拒绝。坐标点击验证标题和关闭按钮，拦截请求确认桌面和窄屏同源路径、桌面自定义源地址。
+- [main 基线 6e6b1b5](https://github.com/Yggdrasil-Labs/asgard-frontend-template/actions/runs/48796858242) CI、CodeQL 通过。[版本 PR #81](https://github.com/Yggdrasil-Labs/asgard-frontend-template/pull/81) 的 CI 待批准，尚未包含本轮修改。GitHub runner 的 Chrome 启动检查、容器与实际发布另验。
 
 ## 风险与遗留债务
 

@@ -296,7 +296,7 @@ gh workflow run release.yml --ref main -f tag=v1.3.0
 - **`verify` 失败**时，核对 Tag 指向、三处版本文件、`main` 祖先关系和已合并的版本 PR，再用同一 Tag 重试。
 - **publish 临时失败且 ZIP 仍可下载**时，执行 `gh run rerun 123456789 --failed`，替换为实际运行 ID，复用原构建产物。
 - **artifact 已过期或工作流已修正**时，从 `main` 按原 Tag 发起新 Release。候选 SHA 重新通过门禁后才上传。
-- **构建缺少 API origin**时，修正仓库变量后重试。候选源码或锁文件需要修改时，用新的版本 PR 发布修复。已有更高稳定版本时，原版本仍受发布顺序校验限制。
+- **自定义 API 地址无效**时，修正或移除公开变量后重试。候选源码或锁文件需要修改时，用新的版本 PR 发布修复。已有更高稳定版本时，原版本仍受发布顺序校验限制。
 
 **Release 草稿或附件异常**
 
@@ -305,15 +305,17 @@ gh workflow run release.yml --ref main -f tag=v1.3.0
 - **完整草稿**核对后可手动发布。确认是本次失败遗留且已放弃的草稿，可单独清理后按原 Tag 补发。
 - **同名损坏附件、来源不明或缺少可信 ZIP**时，保留现场并人工核查。必要时用新版本发布修复。
 
-#### 发布变量与本地镜像
+#### 发布与部署
 
-- 发布必填公开仓库变量 `VITE_API_BASE_URL`，值为 HTTP(S) origin，由工作流内的 Node 脚本校验。
-- Docker 接受 `production`、`test`、`development` 三种 `MODE`。API 地址通过公开构建参数 `VITE_API_BASE_URL` 传入，`.dockerignore` 递归排除敏感文件。
-- 发布链路仍待远端 Actions、发布凭据和真实消费者验证。
-- 从仓库根目录构建镜像时，将示例地址替换为浏览器可访问的 API origin。
+- **构建**：直接执行 `pnpm build` 即可生成同源版本。Docker 默认使用 `production`，也支持 `test`、`development`。镜像构建排除各层级的 `.env*` 文件。
+- **发布**：模板 ZIP 默认不绑定后端域名，无需设置 API 地址或启动后端。派生项目可通过公开仓库变量 `VITE_API_BASE_URL` 指定构建地址。推送 Tag 所需的 `RELEASE_TOKEN` 仍需单独配置。
+- **部署**：静态站点可直接加载首页。使用 Customer 示例时，由网关将同源 `/api/*` 原样转发到后端，其他请求交给前端。镜像内置的 Nginx 仅服务静态文件，未转发的 `/api/*` 返回 404，避免误回首页。跨域部署需指定公开 API 地址并在后端允许站点来源。
 
 ```sh
-docker build --build-arg VITE_API_BASE_URL=https://api.example.com -t asgard-frontend:local .
+# 同源部署
+docker build -t asgard-frontend:local .
+# 跨域部署
+docker build --build-arg VITE_API_BASE_URL=https://api.example.com -t asgard-frontend:custom .
 ```
 
 ## 🔧 配置说明
@@ -351,26 +353,13 @@ export default defineConfig({
 
 ### 环境变量
 
-创建 `.env.local` 文件（参考 `.env.example`）：
+开发与测试使用 `http://localhost:8081` 对接 Midgard。启动后从 `http://localhost:5173` 打开前端。仅开发时覆盖地址可使用 `.env.development.local`，参见 [.env.example](.env.example)。
 
-```env
-# 应用名称
-VITE_APP_NAME=Asgard Frontend
-
-# API 基础地址（只到 origin，接口路径自带 /api 前缀）
-VITE_API_BASE_URL=https://api.example.com
-
-# 其他配置...
-```
-
-**注意**:
-
-- 只有以 `VITE_` 开头的变量才能在客户端使用。
-- **生产构建必须显式设置 `VITE_API_BASE_URL`**：缺失时构建产物会在加载期抛错（fail-closed），`pnpm preview` 会看到空白页；开发/测试模式有 localhost 默认值，可省略。
-
-本地对接默认端口为 8081 的 Midgard 时，在 `.env.local` 设置 `VITE_API_BASE_URL=http://localhost:8081`，重启 Vite 后从 `http://localhost:5173` 打开页面。
+生产构建将未设置、空字符串和纯空白视为同源。自定义 `VITE_API_BASE_URL` 只填 HTTP(S) 源地址，如 `https://api.example.com`。接口已包含 `/api` 前缀，生产构建会拒绝带路径、查询、片段或凭据的地址。所有 `VITE_` 变量都可能对浏览器可见，请勿填入密钥。修改后需重启开发服务器或重新构建，启动静态容器时设置变量无法修改已有产物。
 
 ### HTTP 响应与 Customer 消费
+
+**升级到 1.3.0**：使用旧 COLA 响应的派生项目需同步迁移拦截器、分页和编辑表单。已有 Customer V1 库应先停写，完成 V2 迁移并切换前后端后再恢复写入，详见 [Midgard 迁移说明](../midgard-backend-template/docs/design-docs/arch-api-contract.md#130-升级与迁移)。
 
 常规 JSON 请求返回完整的 `AxiosResponse<R<T>>`，只有 HTTP 2xx 且 `code === '00000'` 才成功；业务错误可能仍为 HTTP 200。`success` 不作为判定依据，不兼容旧 COLA 信封。线字段、错误码、分页和版本范围见[后端统一契约](../midgard-backend-template/docs/design-docs/arch-api-contract.md)。
 
