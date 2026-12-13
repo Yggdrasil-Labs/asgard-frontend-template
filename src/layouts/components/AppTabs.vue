@@ -180,7 +180,7 @@ function handleRefresh() {
   background: var(--shell-surface-strong);
   min-height: var(--shell-tabs-height);
   max-width: min(18rem, 70vw);
-  padding: var(--shell-space-1) var(--shell-space-1) var(--shell-space-1) var(--shell-space-3);
+  padding: 0 var(--shell-space-1) 0 var(--shell-space-3);
   transition:
     border-color 160ms ease,
     background-color 160ms ease;
@@ -227,12 +227,13 @@ function handleRefresh() {
 }
 
 .app-tabs__close {
-  position: relative;
+  /* 关闭按钮独占点击区域，避免覆盖相邻的标题。 */
+  flex: none;
   border: 0;
   border-radius: var(--shell-radius-full);
   color: var(--shell-text-muted);
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 44px;
+  height: 44px;
   padding: 0;
   font-size: var(--shell-text-xs);
   line-height: 1;
@@ -241,13 +242,6 @@ function handleRefresh() {
     background-color 160ms ease,
     color 160ms ease,
     transform 160ms ease;
-}
-
-.app-tabs__close::after {
-  content: '';
-  position: absolute;
-  inset: -12px;
-  border-radius: var(--shell-radius-full);
 }
 
 .app-tabs__close:hover {
