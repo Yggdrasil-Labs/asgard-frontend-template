@@ -2,7 +2,6 @@ import path from 'node:path'
 import AutoImport from 'unplugin-auto-import/vite'
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 import Components from 'unplugin-vue-components/vite'
-import { VueRouterAutoImports } from 'vue-router/unplugin'
 
 const root = import.meta.dirname
 
@@ -28,7 +27,6 @@ export function createAutoImportPlugins(options: { declarations: boolean, elemen
         'vue-router',
         'pinia',
         '@vueuse/core',
-        VueRouterAutoImports,
       ],
       dts: options.declarations ? 'src/types/auto-imports.d.ts' : false,
       vueTemplate: true, // 允许在 <template> 直接使用自动导入的 API

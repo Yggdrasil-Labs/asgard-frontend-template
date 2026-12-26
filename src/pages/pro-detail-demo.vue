@@ -9,11 +9,6 @@ import { createDemoDateFields } from './shared/date-fields'
 
 registerDefaultFieldComponents()
 
-definePage({
-  name: 'ProDetailDemo',
-  meta: { title: 'ProDetail 示例' },
-})
-
 const formRef = ref<InstanceType<typeof ProForm> | null>(null)
 const form = ref<Record<string, unknown>>({
   name: '示例商品',

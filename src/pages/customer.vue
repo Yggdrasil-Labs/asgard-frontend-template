@@ -16,11 +16,6 @@ registerDefaultColumnComponents()
 registerDefaultFieldComponents()
 registerDefaultSearchFieldComponents()
 
-definePage({
-  name: 'Customer',
-  meta: { title: '客户管理' },
-})
-
 const { loading, tableData, pagination, searchValues, fetchData, fetchFromFirstPage } = useCustomerList()
 const { dialogVisible, dialogTitle, formRef, formValues, formKey, busy, conflict, deleted, notice, saveDisabled, openCreate, openEdit, handleFormConfirm, handleFormSubmit, refreshConflict } = useCustomerEditor(fetchData)
 

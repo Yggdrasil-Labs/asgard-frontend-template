@@ -13,11 +13,6 @@ import { createDemoDateFields } from './shared/date-fields'
 
 registerDefaultFieldComponents()
 
-definePage({
-  name: 'ProDialogDemo',
-  meta: { title: 'ProDialog 示例' },
-})
-
 const formRef = ref<InstanceType<typeof ProForm> | null>(null)
 
 const simpleVisible = ref(false)
