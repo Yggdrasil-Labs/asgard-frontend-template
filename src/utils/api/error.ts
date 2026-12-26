@@ -1,5 +1,13 @@
 import type { AxiosResponse } from 'axios'
 import type { ValidationErrorData } from '@/types/api'
+import axios from 'axios'
+
+export function isRequestCanceled(error: unknown): boolean {
+  const code = error && typeof error === 'object' && 'code' in error
+    ? error.code
+    : undefined
+  return axios.isCancel(error) || code === 'ERR_CANCELED'
+}
 
 export interface ApiErrorOptions {
   code: string
