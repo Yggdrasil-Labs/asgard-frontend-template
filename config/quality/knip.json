@@ -7,7 +7,6 @@
     "src/utils/api/{http,utils}.ts",
     "src/utils/message.ts",
     "src/api/modules/customer.ts",
-    "src/config/env.ts",
     "src/composables/index.ts"
   ],
   "project": [
@@ -22,10 +21,5 @@
   "ignoreDependencies": [
     "@vue/shared",
     "modern-normalize"
-  ],
-  "ignoreIssues": {
-    "src/config/env.ts": [
-      "duplicates"
-    ]
-  }
+  ]
 }

@@ -32,10 +32,3 @@ export interface ValidationErrorData {
   totalCount: number
   truncated: boolean
 }
-
-export interface PaginationParams {
-  pageIndex?: number
-  pageSize?: number
-}
-
-export type ListParams<T = Record<string, unknown>> = T & PaginationParams

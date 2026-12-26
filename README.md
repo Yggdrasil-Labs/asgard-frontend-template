@@ -177,7 +177,7 @@ pnpm preview --mode test
 - **依赖方向与循环**按分层规则检查，涵盖路由 glob 和 Vue 本地自动导入组件。未知动态模块表达式会使检查失败，需要补充明确的解析规则。 [依赖分层配置](config/quality/.dependency-cruiser.cjs) · [检查脚本](scripts/check-dependencies.mjs)
 - 自动导入的外部包仍按外部依赖处理。Schema 中的字符串组件名在运行时解析。
 - **未使用代码**由 Knip 检查，包括文件、导出和依赖。公开入口涵盖五个组件模块、公共字段和 API 类型、HTTP 与消息工具、Customer CRUD 示例、环境适配和 composables。 [Knip 配置](config/quality/knip.json)
-- **Knip 例外**中，`@vue/shared` 供 Element Plus 运行时使用，`modern-normalize` 由 SCSS `@use` 引用。环境模块单独豁免重复导出，以兼容默认和具名 `env` 入口。
+- **Knip 例外**中，`@vue/shared` 供 Element Plus 运行时使用，`modern-normalize` 由 SCSS `@use` 引用。
 
 单独运行 `pnpm check:structure` 可以执行以上检查。
 
@@ -363,7 +363,7 @@ export default defineConfig({
 
 常规 JSON 请求返回完整的 `AxiosResponse<R<T>>`，只有 HTTP 2xx 且 `code === '00000'` 才成功；业务错误可能仍为 HTTP 200。`success` 不作为判定依据，不兼容旧 COLA 信封。线字段、错误码、分页和版本范围见[后端统一契约](../midgard-backend-template/docs/design-docs/arch-api-contract.md)。
 
-`ApiError` 保留 `code`、`httpStatus`、`traceId`、`details`、原响应及原因；旧 `status` 为只读兼容别名。取消原样透传，超时与断网区分；拦截器不弹全局消息，页面消费并显示安全消息。缺少合法信封的 JSON 2xx 是协议错误；显式 blob/arraybuffer、HEAD/OPTIONS 使用原始响应语义，不强制套信封。
+`ApiError` 保留 `code`、`httpStatus`、`traceId`、`details`、原响应及原因。取消原样透传，超时与断网区分；拦截器不弹全局消息，页面消费并显示安全消息。缺少合法信封的 JSON 2xx 是协议错误；显式 blob/arraybuffer、HEAD/OPTIONS 使用原始响应语义，不强制套信封。
 
 Customer 列表发送 `pageIndex/pageSize`，从 `response.data.data` 获取分页对象，回填后端纠正值；ProTable 的本地分页状态仍为 `page/pageSize/total`，由页面转换。编辑保存读取时的 version，缺失不默认成 0。`21001` 定位邮箱，`00004` 映射可见字段并汇总对象/未知/截断错误，`21002` 保留输入且禁止旧版本重提。选择“刷新并重新编辑”并确认放弃输入后，成功读到新详情才替换表单；失败或取消保留输入。处理中的字段/保存/刷新按钮禁用，关闭会使旧会话响应失效。
 

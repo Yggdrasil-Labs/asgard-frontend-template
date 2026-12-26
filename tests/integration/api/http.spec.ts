@@ -19,7 +19,7 @@ describe('public HTTP helpers', () => {
       http.upload<string>('/test', new File(['sample'], 'sample.txt'), undefined, { adapter }),
     ]
     expectTypeOf(calls).toEqualTypeOf<Promise<AxiosResponse<R<string>>>[]>()
-    for (const response of await http.all(calls))
+    for (const response of await Promise.all(calls))
       expect(response.data.data).toBe('ok')
   })
 
@@ -55,19 +55,15 @@ describe('public HTTP helpers', () => {
     })
     expectTypeOf(buffer).toEqualTypeOf<Promise<AxiosResponse<ArrayBuffer>>>()
     expectTypeOf(options).toEqualTypeOf<Promise<AxiosResponse<void>>>()
-    const results = await http.all([json, blob, head])
-    expectTypeOf(results).toEqualTypeOf<[AxiosResponse<R<number>>, AxiosResponse<Blob>, AxiosResponse<void>]>()
+    const results = await Promise.all([json, blob, head, buffer, options])
+    expectTypeOf(results).toEqualTypeOf<[
+      AxiosResponse<R<number>>,
+      AxiosResponse<Blob>,
+      AxiosResponse<void>,
+      AxiosResponse<ArrayBuffer>,
+      AxiosResponse<void>,
+    ]>()
     expect(results[0].data.data).toBe(42)
-    const raced = http.race([json, blob] as const)
-    expectTypeOf(raced).toEqualTypeOf<Promise<AxiosResponse<R<number>> | AxiosResponse<Blob>>>()
-    const settled = await http.allSettled([
-      json,
-      blob,
-      Promise.reject(new Error('failed')),
-    ])
-    expectTypeOf(settled[0]).toEqualTypeOf<PromiseSettledResult<AxiosResponse<R<number>>>>()
-    expect(settled.map(result => result.status)).toEqual(['fulfilled', 'fulfilled', 'rejected'])
-    await Promise.all([buffer, options, raced])
   })
 
   it('downloads through explicit blob semantics and releases the object URL', async () => {

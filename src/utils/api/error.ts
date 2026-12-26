@@ -28,9 +28,4 @@ export class ApiError extends Error {
     this.response = options.response
     this.cause = options.cause
   }
-
-  /** @deprecated 业务消费使用 httpStatus。 */
-  get status(): number | undefined {
-    return this.httpStatus
-  }
 }

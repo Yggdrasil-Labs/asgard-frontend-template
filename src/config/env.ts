@@ -6,9 +6,9 @@
  */
 
 // 构建/运行层面的模式
-export type AppMode = 'development' | 'test' | 'production'
+type AppMode = 'development' | 'test' | 'production'
 // 业务层面的环境标识
-export type AppEnv = 'dev' | 'test' | 'prod'
+type AppEnv = 'dev' | 'test' | 'prod'
 
 // 扩展 Vite 的环境变量接口
 declare global {
@@ -76,17 +76,3 @@ export const env = {
   isProd: import.meta.env.PROD,
   isTest: MODE === 'test',
 } as const
-
-// 向后兼容的导出，模板消费者可以沿用原来的导入方式。
-export const {
-  MODE: mode,
-  APP_ENV: appEnv,
-  APP_NAME: appName,
-  APP_VERSION: appVersion,
-  API_BASE_URL: apiBaseUrl,
-  isDev,
-  isProd,
-  isTest,
-} = env
-
-export default env
