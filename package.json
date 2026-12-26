@@ -16,12 +16,14 @@
     "type-check": "vue-tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
     "types:check": "node scripts/check-generated-types.mjs",
     "types:generate": "node scripts/check-generated-types.mjs --write",
+    "docs:check": "node scripts/check-docs.mjs",
+    "workflows:check": "node scripts/check-workflows.mjs",
     "prepare": "husky",
     "check": "pnpm lint --fix && pnpm type-check",
     "check:commit": "lint-staged",
     "check:push": "pnpm type-check && pnpm check:structure && pnpm test",
     "check:structure": "jscpd --config config/quality/.jscpd.json && node scripts/check-dependencies.mjs && knip --config config/quality/knip.json",
-    "check:full": "pnpm lint && pnpm type-check && stylelint \"src/**/*.{vue,scss}\" --max-warnings=0 && pnpm check:structure && pnpm test --coverage && pnpm types:check"
+    "check:full": "pnpm lint && pnpm type-check && stylelint \"src/**/*.{vue,scss}\" --max-warnings=0 && pnpm check:structure && pnpm test --coverage && pnpm types:check && pnpm docs:check && pnpm workflows:check"
   },
   "dependencies": {
     "@vue/shared": "3.5.47",

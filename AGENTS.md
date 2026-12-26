@@ -43,9 +43,20 @@
 3. **标注假设与风险**
 4. **小步分层实施**：不违反依赖方向
 5. **行为变化必加测试**
-6. **收尾验证**：代码改动执行 `pnpm check:full`；文档改动核对链接和对应实现/示例，按需执行相关检查；生成声明变化用 `pnpm types:generate` 刷新并与源码一起交付
+6. **收尾验证**：代码改动执行 `pnpm check:full`（已包含 ESLint、类型检查、Stylelint、重复/分层/死代码检查、测试覆盖率、受控类型声明、文档链接与 Workflow SHA 检查）；文档改动按需执行 `pnpm docs:check`（同级后端检出时可加 `--check-siblings`）；生成声明变化用 `pnpm types:generate` 刷新并与源码一起交付
 7. **同步文档**
 8. **输出变更摘要**
+
+## 关键防呆约束与门禁映射
+
+| 约束                                                             | 强制手段                                                                                         |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| 路由 `appRouteSchema` 与 `RouteNamedMap` 同步                    | `src/router/app-route-schema.ts` `defineAppRouteSchema`（`pnpm type-check` 编译期双向校验）      |
+| 页面组件禁止 `defineOptions({ name })`（KeepAlive 依赖文件名）   | `eslint.config.js` `no-restricted-syntax`（`src/pages/**/*.vue`）                                |
+| 禁止业务代码直接从 `'element-plus'` 值导入（保留 `import type`） | `eslint.config.js` `ts/no-restricted-imports`（豁免 `form-registry.ts` / `message.ts`）          |
+| 双语语言包键对称与路由 `titleKey` 覆盖                           | `src/locales/__tests__/locale-messages.spec.ts`                                                  |
+| 死导出与未用文件收敛                                             | `config/quality/knip.json`（仅保留组件/类型/`composables`/`message` 模板门面，其余源码全量纳管） |
+| 活跃文档链接/锚点与外部 Action SHA 固定                          | `scripts/check-docs.mjs`、`scripts/check-workflows.mjs`（已接入 `pnpm check:full`）              |
 
 ## 开发命令
 
