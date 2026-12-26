@@ -91,5 +91,3 @@ class Http {
 
 const http = new Http()
 export default http
-export { Http }
-export type { R } from '@/types/api'

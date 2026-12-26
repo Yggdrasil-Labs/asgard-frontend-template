@@ -4,10 +4,8 @@
     "scripts/release-checks.mjs",
     "src/components/{pro-form,pro-table,pro-detail,pro-dialog,search-bar}/index.ts",
     "src/types/{pro-form,pro-table,search-bar,shared-field,api/response}.ts",
-    "src/utils/api/{http,utils}.ts",
-    "src/utils/message.ts",
-    "src/api/modules/customer.ts",
-    "src/composables/index.ts"
+    "src/composables/index.ts",
+    "src/utils/message.ts"
   ],
   "project": [
     "src/**/*.{ts,tsx,vue,scss,sass}",
