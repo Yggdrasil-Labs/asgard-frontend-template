@@ -49,14 +49,16 @@
 
 ## 关键防呆约束与门禁映射
 
-| 约束                                                             | 强制手段                                                                                         |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| 路由 `appRouteSchema` 与 `RouteNamedMap` 同步                    | `src/router/app-route-schema.ts` `defineAppRouteSchema`（`pnpm type-check` 编译期双向校验）      |
-| 页面组件禁止 `defineOptions({ name })`（KeepAlive 依赖文件名）   | `eslint.config.js` `no-restricted-syntax`（`src/pages/**/*.vue`）                                |
-| 禁止业务代码直接从 `'element-plus'` 值导入（保留 `import type`） | `eslint.config.js` `ts/no-restricted-imports`（豁免 `form-registry.ts` / `message.ts`）          |
-| 双语语言包键对称与路由 `titleKey` 覆盖                           | `src/locales/__tests__/locale-messages.spec.ts`                                                  |
-| 死导出与未用文件收敛                                             | `config/quality/knip.json`（仅保留组件/类型/`composables`/`message` 模板门面，其余源码全量纳管） |
-| 活跃文档链接/锚点与外部 Action SHA 固定                          | `scripts/check-docs.mjs`、`scripts/check-workflows.mjs`（已接入 `pnpm check:full`）              |
+| 约束                                                             | 强制手段                                                                                               |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| 路由 `appRouteSchema` 与 `RouteNamedMap` 同步                    | `src/router/app-route-schema.ts` `defineAppRouteSchema`（`pnpm type-check` 编译期双向校验）            |
+| 页面组件禁止 `defineOptions({ name })`（KeepAlive 依赖文件名）   | `eslint.config.js` `no-restricted-syntax`（`src/pages/**/*.vue`）                                      |
+| 禁止业务代码直接从 `'element-plus'` 值导入（保留 `import type`） | `eslint.config.js` `ts/no-restricted-imports`（豁免 `form-registry.ts` / `message.ts`）                |
+| 禁止业务代码直读 `import.meta.env` 的 `VITE_*`/`MODE`/`PROD`     | `eslint.config.js` `no-restricted-syntax`（统一走 `src/config/env.ts`，保留 `DEV`/`BASE_URL`）         |
+| 禁止绕过统一请求/取消封装与直接修改 `*.locale.value`             | `eslint.config.js`（`axios`/`vue-i18n` 值导入与赋值禁令；改用 `http`/`isRequestCanceled`/`setLocale`） |
+| 双语语言包键对称与路由 `titleKey` 覆盖                           | `src/locales/__tests__/locale-messages.spec.ts`                                                        |
+| 死导出与未用文件收敛                                             | `config/quality/knip.json`（仅保留组件/类型/`composables`/`message` 模板门面，其余源码全量纳管）       |
+| 活跃文档链接/锚点与外部 Action SHA 固定                          | `scripts/check-docs.mjs`、`scripts/check-workflows.mjs`（已接入 `pnpm check:full`）                    |
 
 ## 开发命令
 
