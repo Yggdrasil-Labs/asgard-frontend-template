@@ -14,7 +14,6 @@ import IconEpFold from '~icons/ep/fold'
 import IconEpFolder from '~icons/ep/folder'
 import IconEpInfo from '~icons/ep/info-filled'
 import IconEpLink from '~icons/ep/link'
-import IconEpAdd from '~icons/ep/plus'
 import IconEpRefresh from '~icons/ep/refresh'
 import IconEpError from '~icons/ep/remove'
 import IconEpSearch from '~icons/ep/search'
@@ -23,7 +22,6 @@ import IconEpSuccess from '~icons/ep/success-filled'
 import IconEpWarning from '~icons/ep/warning-filled'
 
 const iconifyMap: Record<SemanticIconName, Component> = {
-  'add': IconEpAdd,
   'back': IconEpBack,
   'close': IconEpClose,
   'delete': IconEpDelete,
@@ -32,14 +30,10 @@ const iconifyMap: Record<SemanticIconName, Component> = {
   'expand': IconEpExpand,
   'fold': IconEpFold,
   'info': IconEpInfo,
-  'menu-dashboard': IconEpSuccess, // 暂用 success，后续可换为本地 menu/dashboard.svg
+  'menu-dashboard': IconEpSuccess,
   'menu-system': IconEpInfo,
-  'menu-user': IconEpSuccess,
   'refresh': IconEpRefresh,
   'search': IconEpSearch,
-  'status-error': IconEpError,
-  'status-success': IconEpSuccess,
-  'status-warning': IconEpWarning,
   'success': IconEpSuccess,
   'tech-vue': IconEpSuccess,
   'tech-vite': IconEpRefresh,

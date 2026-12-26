@@ -53,7 +53,6 @@ declare module 'vue' {
     RouterView: typeof import('vue-router')['RouterView']
     SearchBar: typeof import('./../components/search-bar/SearchBar.vue')['default']
     SearchBarField: typeof import('./../components/search-bar/SearchBarField.vue')['default']
-    SvgIcon: typeof import('./../components/icon/SvgIcon.vue')['default']
   }
   export interface GlobalDirectives {
     vLoading: typeof import('element-plus/es')['ElLoadingDirective']
