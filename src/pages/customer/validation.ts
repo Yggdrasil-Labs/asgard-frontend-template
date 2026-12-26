@@ -11,13 +11,13 @@ export function isValidCustomerEmail(value: unknown): boolean {
   if (parts.length !== 2)
     return false
   const [local, domain] = parts
-  if (!EMAIL_LOCAL_PATTERN.test(local) || local.startsWith('.') || local.endsWith('.') || local.includes('..'))
+  if (local.length > 64 || !EMAIL_LOCAL_PATTERN.test(local) || local.startsWith('.') || local.endsWith('.') || local.includes('..'))
     return false
   const labels = domain.split('.')
   if (labels.length < 2 || !EMAIL_TLD_PATTERN.test(labels.at(-1)!))
     return false
-  return labels.slice(0, -1).every(label =>
-    label.length > 0 && !label.startsWith('-') && !label.endsWith('-') && EMAIL_DOMAIN_LABEL_PATTERN.test(label),
+  return labels.every(label =>
+    label.length > 0 && label.length <= 63 && !label.startsWith('-') && !label.endsWith('-') && EMAIL_DOMAIN_LABEL_PATTERN.test(label),
   )
 }
 

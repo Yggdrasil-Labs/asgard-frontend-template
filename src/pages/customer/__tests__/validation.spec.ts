@@ -39,12 +39,14 @@ describe('customer validation mapping', () => {
   })
 })
 
+// 共享邮箱校验边界样本：单一契约来源为 midgard-backend-template/docs/design-docs/arch-api-contract.md#校验错误，
+// 并与后端 CustomerHttpContractTest.java 保持逐项同步。
 describe('customer email validation', () => {
   it.each([
     'one@example.com',
     'user.name+tag%1@sub-1.example.co',
     'a@b.com',
-    `${'a'.repeat(88)}@example.com`,
+    `${'a'.repeat(50)}@${'d'.repeat(45)}.com`,
   ])('accepts valid email %s', (email) => {
     expect(isValidCustomerEmail(email)).toBe(true)
   })
@@ -59,7 +61,8 @@ describe('customer email validation', () => {
     'a..b@example.com',
     'a@-b.com',
     'a@b-.com',
-    `${'a'.repeat(89)}@example.com`,
+    `${'a'.repeat(65)}@example.com`,
+    `${'a'.repeat(50)}@${'d'.repeat(46)}.com`,
     '',
     null,
     undefined,
