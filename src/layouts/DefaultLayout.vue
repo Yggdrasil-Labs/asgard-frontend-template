@@ -141,7 +141,7 @@ function toMenuNode(routeItem: AppRouteRecord): MenuNode | null {
   }
 }
 
-function findRouteByKey(routes: AppRouteRecord[], key: string): AppRouteRecord | null {
+function findRouteByKey(routes: readonly AppRouteRecord[], key: string): AppRouteRecord | null {
   for (const routeItem of routes) {
     if (routeItem.name === key)
       return routeItem

@@ -25,6 +25,6 @@ function toRouteRecord(route: AppRouteRecord): RouteRecordRaw {
   }
 }
 
-export function createRouteRecords(routes: AppRouteRecord[] = appRouteSchema): RouteRecordRaw[] {
+export function createRouteRecords(routes: readonly AppRouteRecord[] = appRouteSchema): RouteRecordRaw[] {
   return getNormalizedAppRoutes(routes).map(toRouteRecord)
 }

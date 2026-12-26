@@ -1,6 +1,6 @@
 import type { AppRouteRecord } from './types'
 
-export function normalizeAppRoutes(routes: AppRouteRecord[]): AppRouteRecord[] {
+export function normalizeAppRoutes(routes: readonly AppRouteRecord[]): AppRouteRecord[] {
   return routes.map((route, index) => {
     if (!route.meta?.title)
       throw new Error(`Route "${route.name}" is missing meta.title`)
