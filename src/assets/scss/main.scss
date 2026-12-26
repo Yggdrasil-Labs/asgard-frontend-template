@@ -9,8 +9,6 @@
 
 // 导入 Sass 核心文件
 @use 'base/variables' as *;
-@use 'base/functions' as *;
-@use 'base/mixins' as *;
 
 // 导入基础样式
 @use 'base/reset' as *;
@@ -82,6 +80,8 @@ body,
 
 body {
   margin: 0;
+  min-width: 320px;
+  min-height: 100dvh;
   background: var(--shell-bg);
   color: var(--shell-text);
   font-family: var(--shell-font-family);
