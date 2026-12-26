@@ -47,17 +47,6 @@
   @return null;
 }
 
-// 断点函数
-// -----------------------------------------------------------------------------
-@function breakpoint($key) {
-  @if map.has-key($breakpoints, $key) {
-    @return map.get($breakpoints, $key);
-  }
-
-  @warn "Unknown breakpoint: #{$key}";
-  @return null;
-}
-
 // 边框圆角函数
 // -----------------------------------------------------------------------------
 @function border-radius($key) {
@@ -66,28 +55,6 @@
   }
 
   @warn "Unknown border radius: #{$key}";
-  @return null;
-}
-
-// 阴影函数
-// -----------------------------------------------------------------------------
-@function shadow($key) {
-  @if map.has-key($shadows, $key) {
-    @return map.get($shadows, $key);
-  }
-
-  @warn "Unknown shadow: #{$key}";
-  @return null;
-}
-
-// Z-index 函数
-// -----------------------------------------------------------------------------
-@function z-index($key) {
-  @if map.has-key($z-indexes, $key) {
-    @return map.get($z-indexes, $key);
-  }
-
-  @warn "Unknown z-index: #{$key}";
   @return null;
 }
 
