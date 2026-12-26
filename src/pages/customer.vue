@@ -10,6 +10,7 @@ import { registerDefaultSearchFieldComponents, SearchBar } from '@/components/se
 import { confirm, showSuccess } from '@/utils/message'
 import { useCustomerEditor } from './customer/useCustomerEditor'
 import { reportCustomerError, useCustomerList } from './customer/useCustomerList'
+import { isValidCustomerEmail } from './customer/validation'
 
 registerDefaultColumnComponents()
 registerDefaultFieldComponents()
@@ -60,7 +61,7 @@ const formSchema: FormFieldSchema[] = [
       validation: {
         rules: [
           {
-            validator: (value: unknown) => typeof value === 'string' && value.length <= 100 && /^[^\s@]+@[^\s@][^\s.@]*\.[^\s@]+$/.test(value),
+            validator: isValidCustomerEmail,
             message: '请输入100个字符以内的合法邮箱',
           },
         ],

@@ -19,11 +19,14 @@ declare global {
   }
 }
 
-// 接口路径自带 /api 前缀。生产环境留空时，浏览器按当前站点发送请求。
+// 接口路径自带 /api 前缀。
+// 生产环境留空时，浏览器按当前站点发送同源 /api 请求；
+// 开发环境留空时走同源 /api，由 Vite server.proxy 转发至 http://localhost:8081；
+// 测试模式默认对接 http://localhost:8081。
 const localApiOrigin = 'http://localhost:8081'
 const ENV_DEFAULTS = {
   development: {
-    API_BASE_URL: localApiOrigin,
+    API_BASE_URL: '',
     APP_NAME: 'Asgard Frontend (Development)',
   },
   test: {
