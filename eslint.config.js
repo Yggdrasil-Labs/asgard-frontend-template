@@ -44,4 +44,48 @@ export default antfu({
 }, ...sonar, {
   files: ['**/*.vue'],
   rules: sonarRules,
+}, {
+  files: ['src/pages/**/*.vue'],
+  rules: {
+    'no-restricted-syntax': [
+      'error',
+      {
+        selector: 'CallExpression[callee.name="defineOptions"] > ObjectExpression > Property[key.name="name"]',
+        message: '页面组件禁止使用 defineOptions({ name })，KeepAlive 依赖 SFC 默认文件名匹配（见 src/app/shell/route-cache.ts），路由名请在 src/router/app-route-schema.ts 配置。',
+      },
+      {
+        selector: 'CallExpression[callee.name="defineOptions"] > ObjectExpression > Property[key.value="name"]',
+        message: '页面组件禁止使用 defineOptions({ name })，KeepAlive 依赖 SFC 默认文件名匹配（见 src/app/shell/route-cache.ts），路由名请在 src/router/app-route-schema.ts 配置。',
+      },
+    ],
+  },
+}, {
+  files: ['src/**/*.{ts,tsx,vue}'],
+  ignores: [
+    'src/components/pro-form/form-registry.ts',
+    'src/utils/message.ts',
+    '**/__tests__/**',
+  ],
+  rules: {
+    'no-restricted-imports': 'off',
+    'ts/no-restricted-imports': [
+      'error',
+      {
+        paths: [
+          {
+            name: 'element-plus',
+            allowTypeImports: true,
+            message: '禁止直接从 "element-plus" 值导入（会绕过 vite.shared.ts 的 ElementPlusResolver 按需样式加载，仅允许 import type）。模板组件请直接使用自动导入标签（如 <ElButton>）；动态组件注册请集中维护在 src/components/pro-form/form-registry.ts；消息提示请改用 src/utils/message.ts。',
+          },
+        ],
+        patterns: [
+          {
+            group: ['element-plus/es/components/*', '!element-plus/es/components/*/style/*'],
+            allowTypeImports: true,
+            message: '禁止直接从 "element-plus/es/components/*" 子路径值导入（会绕过 vite.shared.ts 的 ElementPlusResolver 按需样式加载，仅允许 import type）。模板组件请直接使用自动导入标签；动态组件与样式入口请集中维护在 src/components/pro-form/form-registry.ts 或 src/utils/message.ts。',
+          },
+        ],
+      },
+    ],
+  },
 })
