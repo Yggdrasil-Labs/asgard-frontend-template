@@ -45,7 +45,7 @@ describe('r response interceptor', () => {
     await expect(get(envelope(null, code))).rejects.toMatchObject({ code, httpStatus: 200 })
   })
 
-  it('preserves structured details, future sources, body trace and status alias', async () => {
+  it('preserves structured details, future sources and body trace', async () => {
     const details = {
       errors: [
         {
@@ -81,7 +81,6 @@ describe('r response interceptor', () => {
     expect(failure).toMatchObject({
       code: '00004',
       httpStatus: 400,
-      status: 400,
       traceId: 'body-trace',
       details,
     })

@@ -10,11 +10,6 @@ import { showSuccess } from '@/utils/message'
 
 registerDefaultColumnComponents()
 
-definePage({
-  name: 'ProTableDemo',
-  meta: { title: 'ProTable 示例' },
-})
-
 interface Row {
   id: number
   name: string

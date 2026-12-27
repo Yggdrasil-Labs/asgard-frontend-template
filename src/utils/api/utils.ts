@@ -31,19 +31,3 @@ export function extractPaginatedData<T>(response: AxiosResponse<R<PageResult<T>>
 export function isSuccess(response: R): boolean {
   return response.code === '00000'
 }
-
-export function getErrorMessage(error: unknown): string {
-  if (error instanceof Error)
-    return error.message
-  if (typeof error === 'string')
-    return error
-  return '未知错误'
-}
-
-export function getErrorCode(error: unknown): string {
-  if (error instanceof ApiError)
-    return error.code
-  if (error && typeof error === 'object' && 'code' in error)
-    return String(error.code)
-  return 'UNKNOWN_ERROR'
-}

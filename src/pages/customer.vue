@@ -10,15 +10,11 @@ import { registerDefaultSearchFieldComponents, SearchBar } from '@/components/se
 import { confirm, showSuccess } from '@/utils/message'
 import { useCustomerEditor } from './customer/useCustomerEditor'
 import { reportCustomerError, useCustomerList } from './customer/useCustomerList'
+import { isValidCustomerEmail } from './customer/validation'
 
 registerDefaultColumnComponents()
 registerDefaultFieldComponents()
 registerDefaultSearchFieldComponents()
-
-definePage({
-  name: 'Customer',
-  meta: { title: '客户管理' },
-})
 
 const { loading, tableData, pagination, searchValues, fetchData, fetchFromFirstPage } = useCustomerList()
 const { dialogVisible, dialogTitle, formRef, formValues, formKey, busy, conflict, deleted, notice, saveDisabled, openCreate, openEdit, handleFormConfirm, handleFormSubmit, refreshConflict } = useCustomerEditor(fetchData)
@@ -60,7 +56,7 @@ const formSchema: FormFieldSchema[] = [
       validation: {
         rules: [
           {
-            validator: (value: unknown) => typeof value === 'string' && value.length <= 100 && /^[^\s@]+@[^\s@][^\s.@]*\.[^\s@]+$/.test(value),
+            validator: isValidCustomerEmail,
             message: '请输入100个字符以内的合法邮箱',
           },
         ],

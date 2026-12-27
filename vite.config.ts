@@ -58,10 +58,7 @@ export default defineConfig(({ mode, command }) => {
     server: {
       host: true, // 允许局域网访问
       port: Number(envVars.VITE_PORT) || 5173,
-      open: false,
       allowedHosts: true, // 允许所有 host（Docker 内部服务名访问）
-      // 启用 HTTPS（可选）
-      // https: isDev && envVars.VITE_HTTPS === 'true',
       // 代理配置
       proxy: {
         '/api': {
@@ -78,7 +75,6 @@ export default defineConfig(({ mode, command }) => {
       },
       // 文件监听优化
       watch: {
-        usePolling: false,
         interval: 100,
         // 组件自动导入插件的文件监听不读取 globsExclude。
         ignored: [/(?:^|[/\\])src[/\\]components[/\\](?:.*[/\\])?__tests__(?:[/\\]|$)/],
@@ -130,8 +126,6 @@ export default defineConfig(({ mode, command }) => {
               return 'http-vendor'
           },
         },
-        // 外部依赖（如果需要）
-        external: [],
       },
     },
     // 优化选项
@@ -145,7 +139,6 @@ export default defineConfig(({ mode, command }) => {
         'axios',
         'element-plus',
       ],
-      exclude: [],
     },
     // 环境变量定义
     define: {

@@ -177,7 +177,7 @@ pnpm preview --mode test
 - **依赖方向与循环**按分层规则检查，涵盖路由 glob 和 Vue 本地自动导入组件。未知动态模块表达式会使检查失败，需要补充明确的解析规则。 [依赖分层配置](config/quality/.dependency-cruiser.cjs) · [检查脚本](scripts/check-dependencies.mjs)
 - 自动导入的外部包仍按外部依赖处理。Schema 中的字符串组件名在运行时解析。
 - **未使用代码**由 Knip 检查，包括文件、导出和依赖。公开入口涵盖五个组件模块、公共字段和 API 类型、HTTP 与消息工具、Customer CRUD 示例、环境适配和 composables。 [Knip 配置](config/quality/knip.json)
-- **Knip 例外**中，`@vue/shared` 供 Element Plus 运行时使用，`modern-normalize` 由 SCSS `@use` 引用。环境模块单独豁免重复导出，以兼容默认和具名 `env` 入口。
+- **Knip 例外**中，`@vue/shared` 供 Element Plus 运行时使用，`modern-normalize` 由 SCSS `@use` 引用。
 
 单独运行 `pnpm check:structure` 可以执行以上检查。
 
@@ -194,10 +194,10 @@ pnpm preview --mode test
 
 ### 测试
 
-| 命令                   | 用途                                                                   |
-| ---------------------- | ---------------------------------------------------------------------- |
-| `pnpm test`            | 运行单元与集成测试，可传目录或文件路径做定向验证                       |
-| `pnpm test --coverage` | 生成覆盖率报告。行、分支和函数的初始门槛为 31%、28%、24%，后续只升不降 |
+| 命令                   | 用途                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------ |
+| `pnpm test`            | 运行单元与集成测试，可传目录或文件路径做定向验证                                                 |
+| `pnpm test --coverage` | 生成覆盖率报告。行、分支和函数的当前门槛为 60%、55%、55%（初始基线 31%、28%、24%），后续只升不降 |
 
 - 单元测试放在所属模块的 `__tests__/`，例如 `src/stores/__tests__/menu.spec.ts`。
 - 真实模块协作和固定回包契约放在 `tests/integration/`。共享辅助函数位于 `tests/support/`，初始化位于 `tests/setup/`。
@@ -353,9 +353,9 @@ export default defineConfig({
 
 ### 环境变量
 
-开发与测试使用 `http://localhost:8081` 对接 Midgard。启动后从 `http://localhost:5173` 打开前端。仅开发时覆盖地址可使用 `.env.development.local`，参见 [.env.example](.env.example)。
+本地开发默认留空 `VITE_API_BASE_URL`，请求同源 `/api` 并经 Vite 代理转发至 `http://localhost:8081`（兼容 `localhost`、`127.0.0.1`、局域网与自定义端口）。测试模式默认直连 `http://localhost:8081`。启动后从 `http://localhost:5173` 打开前端。仅开发时覆盖后端地址可使用 `.env.development.local`，参见 [.env.example](.env.example)。
 
-生产构建将未设置、空字符串和纯空白视为同源。自定义 `VITE_API_BASE_URL` 只填 HTTP(S) 源地址，如 `https://api.example.com`。接口已包含 `/api` 前缀，生产构建会拒绝带路径、查询、片段或凭据的地址。所有 `VITE_` 变量都可能对浏览器可见，请勿填入密钥。修改后需重启开发服务器或重新构建，启动静态容器时设置变量无法修改已有产物。
+生产构建将未设置、空字符串和纯空白视为同源。显式设置 `VITE_API_BASE_URL` 时直接请求该 HTTP(S) 源地址，如 `https://api.example.com`。接口已包含 `/api` 前缀，生产构建会拒绝带路径、查询、片段或凭据的地址。所有 `VITE_` 变量都可能对浏览器可见，请勿填入密钥。修改后需重启开发服务器或重新构建，启动静态容器时设置变量无法修改已有产物。
 
 ### HTTP 响应与 Customer 消费
 
@@ -363,7 +363,7 @@ export default defineConfig({
 
 常规 JSON 请求返回完整的 `AxiosResponse<R<T>>`，只有 HTTP 2xx 且 `code === '00000'` 才成功；业务错误可能仍为 HTTP 200。`success` 不作为判定依据，不兼容旧 COLA 信封。线字段、错误码、分页和版本范围见[后端统一契约](../midgard-backend-template/docs/design-docs/arch-api-contract.md)。
 
-`ApiError` 保留 `code`、`httpStatus`、`traceId`、`details`、原响应及原因；旧 `status` 为只读兼容别名。取消原样透传，超时与断网区分；拦截器不弹全局消息，页面消费并显示安全消息。缺少合法信封的 JSON 2xx 是协议错误；显式 blob/arraybuffer、HEAD/OPTIONS 使用原始响应语义，不强制套信封。
+`ApiError` 保留 `code`、`httpStatus`、`traceId`、`details`、原响应及原因。取消原样透传，超时与断网区分；拦截器不弹全局消息，页面消费并显示安全消息。缺少合法信封的 JSON 2xx 是协议错误；显式 blob/arraybuffer、HEAD/OPTIONS 使用原始响应语义，不强制套信封。
 
 Customer 列表发送 `pageIndex/pageSize`，从 `response.data.data` 获取分页对象，回填后端纠正值；ProTable 的本地分页状态仍为 `page/pageSize/total`，由页面转换。编辑保存读取时的 version，缺失不默认成 0。`21001` 定位邮箱，`00004` 映射可见字段并汇总对象/未知/截断错误，`21002` 保留输入且禁止旧版本重提。选择“刷新并重新编辑”并确认放弃输入后，成功读到新详情才替换表单；失败或取消保留输入。处理中的字段/保存/刷新按钮禁用，关闭会使旧会话响应失效。
 

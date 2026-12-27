@@ -184,7 +184,14 @@
 - 生产构建缺省使用同源 `/api`，可选源地址由 Vite 校验。开发、测试和 Vite 代理默认对接 Midgard 8081。部署时由网关转发 API，模板 ZIP 的生成无需后端服务。标签关闭按钮独占 44 × 44 像素，不再覆盖标题。
 - 按锁文件在临时副本执行 `pnpm check:full`，44 个文件、335 项测试通过，语句、分支、函数、行覆盖率分别为 69.41%、62.47%、61.24%、70.07%。生产依赖审计未发现已知漏洞，工具链告警见[依赖技术债](../tech-debt-tracker.md#dependency-overrides)。
 - 无地址及显式跨域构建均通过，6 个非法地址均被拒绝。本地 Playwright 1.60.0 + Chromium 连续三次加载首页，移除入口脚本的反例被拒绝。坐标点击验证标题和关闭按钮，拦截请求确认桌面和窄屏同源路径、桌面自定义源地址。
-- [main 基线 6e6b1b5](https://github.com/Yggdrasil-Labs/asgard-frontend-template/actions/runs/48796858242) CI、CodeQL 通过。[版本 PR #81](https://github.com/Yggdrasil-Labs/asgard-frontend-template/pull/81) 的 CI 待批准，尚未包含本轮修改。GitHub runner 的 Chrome 启动检查、容器与实际发布另验。
+- [main 基线 6e6b1b5](https://github.com/Yggdrasil-Labs/asgard-frontend-template/actions/runs/48796858242) CI、CodeQL 通过；随后已于 2026-12-13 合入 PR #168 至 [main 7eb0360](https://github.com/Yggdrasil-Labs/asgard-frontend-template/actions/runs/49069992325)（含无配置生产构建与无头 Chrome 首页启动验证，CI 与 CodeQL 均通过）。[版本 PR #81](https://github.com/Yggdrasil-Labs/asgard-frontend-template/pull/81) 已同步至 1.3.0；因 `release-please.yml` 使用 `GITHUB_TOKEN`，PR CI 未自动触发。容器与实际发布另验。
+
+### 发版前本地修复（2026-12-26）
+
+- 对齐前后端客户邮箱校验规则：新增 `isValidCustomerEmail` 并在 `customer.vue` 复用，补充 17 项合法与非法邮箱单测，避免 `a@b.c`、`a@b.123`、`a@b..com` 等输入前端放行后被后端 400 拒绝。
+- 修复开发模式默认直连绕过 Vite 代理问题：`development` 默认 `API_BASE_URL` 改为 `''`，留空时走同源 `/api` 并经 Vite `server.proxy` 转发至 `http://localhost:8081`；显式设置 `VITE_API_BASE_URL` 时仍直连该地址；同步更新 `.env.example`、`base-url.spec.ts` 与 README。
+- 校准文档与工作流注释：README 覆盖率门槛同步为 `60% / 55% / 55%`（初始基线 `31% / 28% / 24%`）；`.github/workflows/release.yml` 中 `softprops/action-gh-release` SHA 注释修正为 `# v3.0.3`。
+- 本地验证：`pnpm check:full` 退出 0（ESLint 零警告、类型检查、Stylelint、`jscpd` 0 克隆、依赖分层、`knip`、Vitest **44 个文件 / 353 项用例通过**，语句、分支、函数、行覆盖率分别为 **69.55% / 62.8% / 61.29% / 70.22%**，受控类型声明无漂移）；`VITE_API_BASE_URL='' pnpm build` 退出 0；`release.yml` YAML 解析与 `git diff --check` 通过。本轮改动尚未提交或推送。
 
 ## 风险与遗留债务
 

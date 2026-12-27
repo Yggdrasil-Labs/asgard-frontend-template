@@ -9,11 +9,6 @@ import { showSuccess } from '@/utils/message'
 // 在首屏渲染前注册默认字段组件，否则 ProFormField 会提示「未找到字段组件」
 registerDefaultFieldComponents()
 
-definePage({
-  name: 'ProFormDemo',
-  meta: { title: 'ProForm 示例' },
-})
-
 const formRef = ref<InstanceType<typeof ProForm> | null>(null)
 const form = ref<Record<string, unknown>>({})
 const lastSubmit = ref<Record<string, unknown> | null>(null)

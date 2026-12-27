@@ -6,10 +6,6 @@ import type { Component } from 'vue'
 import type { SemanticIconName } from './icon.types'
 import { getIconifyIcon } from './providers/iconify'
 
-export function getIconComponent(
-  name: SemanticIconName,
-  _source?: 'default' | 'local',
-): Component | undefined {
-  // source === 'local' 时走 SvgIcon，由 AppIcon 内部处理
+export function getIconComponent(name: SemanticIconName): Component | undefined {
   return getIconifyIcon(name)
 }

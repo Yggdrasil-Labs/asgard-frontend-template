@@ -9,7 +9,6 @@ type JsonResponse<T> = Promise<AxiosResponse<R<T>>>
 type BlobResponse = Promise<AxiosResponse<Blob>>
 type BufferResponse = Promise<AxiosResponse<ArrayBuffer>>
 type Query = Record<string, unknown> | URLSearchParams
-type ResponsePromises = readonly Promise<AxiosResponse<unknown>>[]
 
 class Http {
   get(url: string, params: Query | undefined, config: BlobConfig): BlobResponse
@@ -88,21 +87,7 @@ class Http {
       window.URL.revokeObjectURL(downloadUrl)
     }
   }
-
-  all<T extends ResponsePromises>(requests: readonly [...T]): Promise<{ -readonly [K in keyof T]: Awaited<T[K]> }> {
-    return Promise.all(requests)
-  }
-
-  race<T extends ResponsePromises>(requests: T): Promise<Awaited<T[number]>> {
-    return Promise.race(requests)
-  }
-
-  allSettled<T extends ResponsePromises>(requests: readonly [...T]): Promise<{ -readonly [K in keyof T]: PromiseSettledResult<Awaited<T[K]>> }> {
-    return Promise.allSettled(requests)
-  }
 }
 
 const http = new Http()
 export default http
-export { Http }
-export type { R } from '@/types/api'

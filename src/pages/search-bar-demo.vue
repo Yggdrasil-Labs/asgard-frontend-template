@@ -8,11 +8,6 @@ import type { SearchFieldSchema } from '@/types/search-bar'
 import { ProTable, registerDefaultColumnComponents } from '@/components/pro-table'
 import { registerDefaultSearchFieldComponents, SearchBar } from '@/components/search-bar'
 
-definePage({
-  name: 'SearchBarDemo',
-  meta: { title: 'SearchBar 示例' },
-})
-
 registerDefaultSearchFieldComponents()
 registerDefaultColumnComponents()
 

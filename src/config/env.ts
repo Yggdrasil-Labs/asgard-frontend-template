@@ -6,9 +6,9 @@
  */
 
 // 构建/运行层面的模式
-export type AppMode = 'development' | 'test' | 'production'
+type AppMode = 'development' | 'test' | 'production'
 // 业务层面的环境标识
-export type AppEnv = 'dev' | 'test' | 'prod'
+type AppEnv = 'dev' | 'test' | 'prod'
 
 // 扩展 Vite 的环境变量接口
 declare global {
@@ -19,11 +19,14 @@ declare global {
   }
 }
 
-// 接口路径自带 /api 前缀。生产环境留空时，浏览器按当前站点发送请求。
+// 接口路径自带 /api 前缀。
+// 生产环境留空时，浏览器按当前站点发送同源 /api 请求；
+// 开发环境留空时走同源 /api，由 Vite server.proxy 转发至 http://localhost:8081；
+// 测试模式默认对接 http://localhost:8081。
 const localApiOrigin = 'http://localhost:8081'
 const ENV_DEFAULTS = {
   development: {
-    API_BASE_URL: localApiOrigin,
+    API_BASE_URL: '',
     APP_NAME: 'Asgard Frontend (Development)',
   },
   test: {
@@ -73,17 +76,3 @@ export const env = {
   isProd: import.meta.env.PROD,
   isTest: MODE === 'test',
 } as const
-
-// 向后兼容的导出，模板消费者可以沿用原来的导入方式。
-export const {
-  MODE: mode,
-  APP_ENV: appEnv,
-  APP_NAME: appName,
-  APP_VERSION: appVersion,
-  API_BASE_URL: apiBaseUrl,
-  isDev,
-  isProd,
-  isTest,
-} = env
-
-export default env

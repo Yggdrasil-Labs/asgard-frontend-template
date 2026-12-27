@@ -9,8 +9,6 @@
 
 // 导入 Sass 核心文件
 @use 'base/variables' as *;
-@use 'base/functions' as *;
-@use 'base/mixins' as *;
 
 // 导入基础样式
 @use 'base/reset' as *;
@@ -25,7 +23,6 @@
     'Inter', -apple-system, blinkmacsystemfont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
     sans-serif;
   --shell-bg: #{map.get($shell-colors, bg)};
-  --shell-bg-strong: #{map.get($shell-colors, bg-strong)};
   --shell-surface: #{map.get($shell-colors, surface)};
   --shell-surface-strong: #{map.get($shell-colors, surface-strong)};
   --shell-surface-muted: #{map.get($shell-colors, surface-muted)};
@@ -38,15 +35,7 @@
   --shell-accent-soft: #{map.get($shell-colors, accent-soft)};
   --shell-accent-strong: #{map.get($shell-colors, accent-strong)};
   --shell-success: #{map.get($shell-colors, success)};
-  --shell-warning: #{map.get($shell-colors, warning)};
-  --shell-error: #{map.get($shell-colors, error)};
-  --shell-info: #{map.get($shell-colors, info)};
-  --shell-shadow: #{map.get($shell-colors, shadow)};
-  --shell-shadow-soft: #{map.get($shell-colors, shadow-soft)};
   --shell-radius-sm: #{map.get($shell-radius, sm)};
-  --shell-radius-md: #{map.get($shell-radius, md)};
-  --shell-radius-lg: #{map.get($shell-radius, lg)};
-  --shell-radius-xl: #{map.get($shell-radius, xl)};
   --shell-radius-full: #{map.get($shell-radius, full)};
   --shell-space-1: #{map.get($shell-spacing, 1)};
   --shell-space-2: #{map.get($shell-spacing, 2)};
@@ -63,8 +52,6 @@
   --shell-sider-width: #{map.get($shell-layout, sider-width)};
   --shell-sider-collapsed-width: #{map.get($shell-layout, sider-collapsed-width)};
   --shell-page-max-width: #{map.get($shell-layout, page-max-width)};
-  --shell-page-padding-inline: #{map.get($shell-layout, page-padding-inline)};
-  --shell-page-padding-block: #{map.get($shell-layout, page-padding-block)};
   --shell-page-section-gap: #{map.get($shell-layout, page-section-gap)};
   --shell-text-2xs: #{map.get($shell-font-sizes, '2xs')};
   --shell-text-xs: #{map.get($shell-font-sizes, 'xs')};
@@ -82,6 +69,8 @@ body,
 
 body {
   margin: 0;
+  min-width: 320px;
+  min-height: 100dvh;
   background: var(--shell-bg);
   color: var(--shell-text);
   font-family: var(--shell-font-family);
@@ -115,8 +104,6 @@ textarea {
     --shell-frame-padding: var(--shell-space-2);
     --shell-panel-gap: var(--shell-space-2);
     --shell-content-gap: var(--shell-space-3);
-    --shell-page-padding-inline: 0;
-    --shell-page-padding-block: var(--shell-space-2);
     --shell-page-section-gap: var(--shell-space-4);
   }
 }

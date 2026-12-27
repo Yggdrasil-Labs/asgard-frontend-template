@@ -1,7 +1,7 @@
 import type { AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios'
 import axios from 'axios'
 import { env } from '@/config/env'
-import { ApiError } from './error'
+import { ApiError, isRequestCanceled } from './error'
 import { normalizeResponse } from './normalize'
 
 declare module 'axios' {
@@ -51,11 +51,8 @@ request.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 request.interceptors.response.use(
   (response: AxiosResponse<unknown>) => normalizeResponse(response),
   (error: unknown) => {
-    // 主动取消保留同一错误对象，调用方可使用 axios.isCancel。
-    const code = error && typeof error === 'object' && 'code' in error
-      ? error.code
-      : undefined
-    if (axios.isCancel(error) || code === 'ERR_CANCELED')
+    // 主动取消保留同一错误对象，调用方可使用 isRequestCanceled(error)。
+    if (isRequestCanceled(error))
       return Promise.reject(error)
     if (error instanceof ApiError)
       return Promise.reject(error)

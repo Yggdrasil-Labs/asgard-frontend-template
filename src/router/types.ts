@@ -28,6 +28,6 @@ export interface AppRouteRecord {
   name: string
   path: string
   component: string
-  children?: AppRouteRecord[]
+  children?: readonly AppRouteRecord[]
   meta: AppRouteMeta
 }

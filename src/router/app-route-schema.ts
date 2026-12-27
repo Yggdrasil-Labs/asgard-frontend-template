@@ -1,6 +1,34 @@
+import type { RouteMap } from 'vue-router'
 import type { AppRouteRecord } from './types'
 
-export const appRouteSchema: AppRouteRecord[] = [
+type ExtractRouteEntries<T extends readonly AppRouteRecord[]> = T[number] extends infer R
+  ? R extends AppRouteRecord
+    ? { name: R['name'], path: R['path'] } | (R['children'] extends readonly AppRouteRecord[] ? ExtractRouteEntries<R['children']> : never)
+    : never
+  : never
+
+type SchemaRouteEntryMap<T extends readonly AppRouteRecord[]> = {
+  [E in ExtractRouteEntries<T> as E['name']]: E['path']
+}
+
+type NamedRouteEntryMap = {
+  [K in keyof RouteMap]: RouteMap[K]['path']
+}
+
+type AssertExact<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2)
+  ? true
+  : false
+
+function defineAppRouteSchema<const T extends readonly AppRouteRecord[]>(
+  routes: T,
+  ..._syncCheck: AssertExact<SchemaRouteEntryMap<T>, NamedRouteEntryMap> extends true
+    ? []
+    : ['appRouteSchema 与 src/types/vue-router.d.ts 的 RouteNamedMap 不一致，请同步更新两处的路由 name 与 path']
+): T {
+  return routes
+}
+
+export const appRouteSchema = defineAppRouteSchema([
   {
     name: 'Home',
     path: '/',
@@ -145,4 +173,4 @@ export const appRouteSchema: AppRouteRecord[] = [
       keepAlive: { enabled: false, strategy: 'routeName' },
     },
   },
-]
+])

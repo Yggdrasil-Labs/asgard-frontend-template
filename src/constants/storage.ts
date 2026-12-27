@@ -6,8 +6,4 @@
 export const STORAGE_KEYS = {
   /** 应用语言设置 */
   LOCALE: 'locale',
-  /** 应用偏好设置 */
-  APP_PREFERENCES: 'app-preferences',
-  /** 主题设置 */
-  THEME: 'theme',
 } as const

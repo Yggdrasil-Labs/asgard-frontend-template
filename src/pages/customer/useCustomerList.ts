@@ -1,12 +1,11 @@
 import type { ProTablePaginationState } from '@/types/pro-table'
-import axios from 'axios'
 import { listCustomers } from '@/api/modules/customer'
-import { ApiError } from '@/utils/api/error'
+import { ApiError, isRequestCanceled } from '@/utils/api/error'
 import { extractPaginatedData } from '@/utils/api/utils'
 import { showError } from '@/utils/message'
 
 export function reportCustomerError(error: unknown, fallback: string) {
-  if (axios.isCancel(error) || (error && typeof error === 'object' && 'code' in error && error.code === 'ERR_CANCELED'))
+  if (isRequestCanceled(error))
     return
   if (error instanceof ApiError) {
     showError(error.httpStatus === 404

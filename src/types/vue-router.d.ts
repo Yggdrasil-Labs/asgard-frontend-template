@@ -7,7 +7,8 @@ declare module 'vue-router' {
    * 路由名类型映射：与 src/router/app-route-schema.ts 严格一致，是路由名的单一类型来源。
    * 此前由 vue-router/vite 文件式路由插件生成的 route-map.d.ts 提供（已移除），
    * 其把首页路由名推为 '/'，与运行时 schema 的 'Home' 背离。
-   * schema 改名时此处类型会编译失败，请同步更新。
+   * app-route-schema.ts 的 defineAppRouteSchema 已在 pnpm type-check 中与此处做双向 name/path 编译期校验，
+   * 增删改路由时须同步更新两处。
    */
   interface TypesConfig {
     RouteNamedMap: {
